@@ -1,11 +1,5 @@
 {
   "dependencies": {
-    "com.vrchat.base": {
-      "version": "3.7.6"
-    },
-    "com.vrchat.avatars": {
-      "version": "3.7.6"
-    },
     "com.vrchat.core.vpm-resolver": {
       "version": "0.1.29"
     },
@@ -29,19 +23,18 @@
     },
     "ooo.beko.vrc-heart-rate": {
       "version": "1.0.5"
+    },
+    "com.vrchat.base": {
+      "version": "3.10.4"
+    },
+    "com.vrchat.avatars": {
+      "version": "3.10.4"
+    },
+    "com.anatawa12.avatar-optimizer": {
+      "version": "1.9.16"
     }
   },
   "locked": {
-    "com.vrchat.base": {
-      "version": "3.7.6",
-      "dependencies": {}
-    },
-    "com.vrchat.avatars": {
-      "version": "3.7.6",
-      "dependencies": {
-        "com.vrchat.base": "3.7.6"
-      }
-    },
     "com.vrchat.core.vpm-resolver": {
       "version": "0.1.29",
       "dependencies": {}
@@ -87,6 +80,23 @@
         "com.vrchat.base": ">=3.7.0",
         "nadena.dev.ndmf": ">=1.8.0",
         "nadena.dev.modular-avatar": ">=1.10.0"
+      }
+    },
+    "com.vrchat.base": {
+      "version": "3.10.4",
+      "dependencies": {}
+    },
+    "com.vrchat.avatars": {
+      "version": "3.10.4",
+      "dependencies": {
+        "com.vrchat.base": "3.10.4"
+      }
+    },
+    "com.anatawa12.avatar-optimizer": {
+      "version": "1.9.16",
+      "dependencies": {
+        "nadena.dev.ndmf": ">=1.8.0 <2.0.0",
+        "com.vrchat.avatars": ">=3.7.0 <3.11.0"
       }
     }
   }

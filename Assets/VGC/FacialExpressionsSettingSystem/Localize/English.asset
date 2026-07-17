@@ -1,0 +1,126 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 252f776eed4b8c247a7399e9ee10de30, type: 3}
+  m_Name: English
+  m_EditorClassIdentifier: 
+  _systemLanguage: 10
+  _pairList:
+  - _key: 0
+    _value: "Let's set up VRC Facial Expressions Setting System. After dragging the
+      avatar from the hierarchy and dropping it in the box below, choose a preset.
+      \r\n If there is no preset, create a new one."
+  - _key: 1
+    _value: Avatar
+  - _key: 2
+    _value: If you cannot get it automatically, specify the blend shape of the facial
+      expression.
+  - _key: 3
+    _value: FaceMesh
+  - _key: 4
+    _value: Create preset
+  - _key: 5
+    _value: 'Selected preset:'
+  - _key: 6
+    _value: VRC Avatar Descriptor does not exist on the target object.
+  - _key: 7
+    _value: Please select a save path. (If you specify an existing path, it will
+      be overwritten.)
+  - _key: 8
+    _value: Menu
+  - _key: 9
+    _value: Overall settings
+  - _key: 10
+    _value: 'The number of expressions:'
+  - _key: 11
+    _value: Add data (added to the end)
+  - _key: 12
+    _value: What would you like to do with the selected experssion data?
+  - _key: 13
+    _value: Move it to the left
+  - _key: 14
+    _value: Move to to the right
+  - _key: 15
+    _value: Remove it
+  - _key: 16
+    _value: Delete {0} expression(s)
+  - _key: 17
+    _value: Are you sure you want to delete {0} expression(s)?
+  - _key: 18
+    _value: Yes
+  - _key: 19
+    _value: No
+  - _key: 20
+    _value: "\u25CF Right-click and hold the mouse to rotate"
+  - _key: 21
+    _value: "\u25CF Press and hold the mouse wheel to move the camera (Horizontal
+      and vertical movement)"
+  - _key: 22
+    _value: "\u25CF Zoom in and out with the mouse wheel"
+  - _key: 23
+    _value: "\u25CF \"\"Camera reset\"\" returns the camera to it's original position."
+  - _key: 24
+    _value: "\u25CF Change the order of the expressions with \"\"Move to left\"\"
+      and \"\"Move to right\"\"."
+  - _key: 25
+    _value: You can move the camera in the preview scene.
+  - _key: 26
+    _value: Select facial expressions data
+  - _key: 27
+    _value: '[Facial expression(s): {0}]'
+  - _key: 28
+    _value: Select facial animation(s) to load
+  - _key: 29
+    _value: UseToggleMenu
+  - _key: 30
+    _value: "If you turn it off, it will be a radial puppet format, and 0% will give
+      priority to hand gestures. \r\nThe default is ON, and sets the facial expression
+      chaning menu with the button."
+  - _key: 31
+    _value: WriteDefault
+  - _key: 32
+    _value: 'Set the WriteDefault of the animation.
+
+      Match it to your avatar
+      animator. It is obtained automatically from the FXLayer.'
+  - _key: 33
+    _value: "Press \u201CSetup\u201D to install the system to your avatar."
+  - _key: 34
+    _value: Setup
+  - _key: 35
+    _value: Uninstall the system.
+  - _key: 36
+    _value: Uninstall ""FacialExpressionsSettingSystem"" from your avatar
+  - _key: 37
+    _value: Failed to generate Animation file.
+  - _key: 38
+    _value: Setup is complete.
+  - _key: 39
+    _value: Uninstall FacialExpressionsSettingSystem is complete.
+  - _key: 40
+    _value: Camera reset
+  - _key: 41
+    _value: Import existing animation
+  - _key: 42
+    _value: "You can choose and overwrite facial animation. \r\nIf your avatar has
+      preset facial expression animations, please use them."
+  - _key: 43
+    _value: 'Facial expression name:'
+  - _key: 44
+    _value: When Toggle is enabled, you can set the facial expression name displayed
+      in the menu.
+  - _key: 45
+    _value: fixed expression
+  - _key: 46
+    _value: When turned on, suppresses blinking and lip-syncing when the facial expression
+      is fixed.
+  - _key: 47
+    _value: Failed to automatically obtain the FaceMesh.

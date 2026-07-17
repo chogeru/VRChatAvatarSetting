@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: ExpMenu_Choice96_B_01-64
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: a8dda0dec1c123943b108fba1e1ffacd, type: 2}
+  controls:
+  - name: Emote01-08
+    icon: {fileID: 2800000, guid: ada12ba9c06f33544b7dc44804713a62, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 7f61951c6f54a51439f39ed80812c3db, type: 2}
+    subParameters: []
+    labels: []
+  - name: Emote09-16
+    icon: {fileID: 2800000, guid: ada12ba9c06f33544b7dc44804713a62, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: fc4a45912ed89764e849c79221bcbb59, type: 2}
+    subParameters: []
+    labels: []
+  - name: Emote17-24
+    icon: {fileID: 2800000, guid: ada12ba9c06f33544b7dc44804713a62, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: f79e2b07bf2f91248b765fe6800d78f4, type: 2}
+    subParameters: []
+    labels: []
+  - name: Emote25-32
+    icon: {fileID: 2800000, guid: ada12ba9c06f33544b7dc44804713a62, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: d8e742ca18654d44eaed6625ba7a13dc, type: 2}
+    subParameters: []
+    labels: []
+  - name: Emote33-40
+    icon: {fileID: 2800000, guid: ada12ba9c06f33544b7dc44804713a62, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: d550049e8e6aa384cb9ec71310538b27, type: 2}
+    subParameters: []
+    labels: []
+  - name: Emote41-48
+    icon: {fileID: 2800000, guid: ada12ba9c06f33544b7dc44804713a62, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 89bd7abfc0372f14a827391d8aeaf856, type: 2}
+    subParameters: []
+    labels: []
+  - name: Emote49-56
+    icon: {fileID: 2800000, guid: ada12ba9c06f33544b7dc44804713a62, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: a5e6e7839719a044ebf115537bd00fb0, type: 2}
+    subParameters: []
+    labels: []
+  - name: Emote57-64
+    icon: {fileID: 2800000, guid: ada12ba9c06f33544b7dc44804713a62, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 214250a2d9c3fb74ba7ccb3526d2bf34, type: 2}
+    subParameters: []
+    labels: []

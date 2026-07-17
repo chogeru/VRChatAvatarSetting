@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Gesture_R_menu
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: cb2b4832eb3af2347a432b64a361ca4c, type: 2}
+  controls:
+  - name: Fist_R
+    icon: {fileID: 2800000, guid: 31a66837ba125d04d8d6132d72f1858e, type: 3}
+    type: 102
+    parameter:
+      name: GestureRight_eye
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: 
+    labels: []
+  - name: Open_R
+    icon: {fileID: 2800000, guid: 2015cdcc01ed8eb41a119d359933686a, type: 3}
+    type: 102
+    parameter:
+      name: GestureRight_eye
+    value: 2
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: 
+    labels: []
+  - name: Point_R
+    icon: {fileID: 2800000, guid: 90a2605fa7c4f9140976e67f680e1c29, type: 3}
+    type: 102
+    parameter:
+      name: GestureRight_eye
+    value: 3
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: 
+    labels: []
+  - name: Peace_R
+    icon: {fileID: 2800000, guid: 9ec16e650e57f4e42a5fdcff49802ce1, type: 3}
+    type: 102
+    parameter:
+      name: GestureRight_eye
+    value: 4
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: 
+    labels: []
+  - name: RockNRoll_R
+    icon: {fileID: 2800000, guid: cff23ffa595beaa4cb712fcb23c9dc59, type: 3}
+    type: 102
+    parameter:
+      name: GestureRight_eye
+    value: 5
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: 
+    labels: []
+  - name: Gun_R
+    icon: {fileID: 2800000, guid: 57717e14323c0ba439d8c209c1a99993, type: 3}
+    type: 102
+    parameter:
+      name: GestureRight_eye
+    value: 6
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: 
+    labels: []
+  - name: Thumbs up_R
+    icon: {fileID: 2800000, guid: af552e926dd99c5429a6473feba8bf71, type: 3}
+    type: 102
+    parameter:
+      name: GestureRight_eye
+    value: 7
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: 
+    labels: []

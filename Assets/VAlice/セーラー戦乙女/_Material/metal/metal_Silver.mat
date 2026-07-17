@@ -1,0 +1,103 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: metal_Silver
+  m_Shader: {fileID: 4800000, guid: efa77a80ca0344749b4f19fdd5891cbe, type: 3}
+  m_Parent: {fileID: 2100000, guid: 4ff934c569c42e3498b7cfec5f2df334, type: 2}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    VRCFallback: Unlit
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseColorMap:
+        m_Texture: {fileID: 2800000, guid: 045d93478a2bc454b84ccda5d25ab8e1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 045d93478a2bc454b84ccda5d25ab8e1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: bb24b14afbb8cd440b962f28d755902f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Main2ndTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 045d93478a2bc454b84ccda5d25ab8e1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MatCapTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OutlineTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReflectionColorTex:
+        m_Texture: {fileID: 2800000, guid: 045d93478a2bc454b84ccda5d25ab8e1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReflectionCubeTex:
+        m_Texture: {fileID: 8900000, guid: 19cf5b04728b7164aa64a226f65627dd, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RimColorTex:
+        m_Texture: {fileID: 2800000, guid: 045d93478a2bc454b84ccda5d25ab8e1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ShadowBorderMask:
+        m_Texture: {fileID: 2800000, guid: 8f06dcc76ef653b4e83bb76e3cd8cc58, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SmoothnessTex:
+        m_Texture: {fileID: 2800000, guid: 6c37c19ae44572c4cb068f3b72c53482, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _ApplyReflection: 1
+    - _MatCapBackfaceMask: 1
+    - _MatCapEnableLighting: 0.8
+    - _MatCapMainStrength: 0.5
+    - _MatCapShadowMask: 0.4
+    - _Metallic: 1
+    - _Reflectance: 1
+    - _RimBlur: 0.3
+    - _RimBorder: 0.3
+    - _RimDirStrength: 1
+    - _RimEnableLighting: 0
+    - _RimFresnelPower: 1.4
+    - _RimIndirBlur: 0.4
+    - _RimIndirBorder: 0.7
+    - _RimIndirRange: 0.7
+    - _RimMainStrength: 0
+    - _Shadow2ndBorder: 0.3
+    - _ShadowBorder: 0.5
+    - _UseMatCap: 0
+    m_Colors:
+    - _BacklightColor: {r: 1, g: 1, b: 1, a: 1}
+    - _MatCapColor: {r: 1, g: 1, b: 1, a: 0.8}
+    - _OutlineColor: {r: 0.24705882, g: 0.24705882, b: 0.24705882, a: 1}
+    - _RimColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Shadow2ndColor: {r: 0.6045301, g: 0.5871752, b: 0.6132076, a: 1}
+    - _ShadowBorderColor: {r: 0.6627451, g: 0.7616251, b: 0.83137256, a: 1}
+  m_BuildTextureStacks: []

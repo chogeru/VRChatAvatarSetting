@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: ExpMenu_Choice96_A
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: a8dda0dec1c123943b108fba1e1ffacd, type: 2}
+  controls:
+  - name: EmoteSet_01-64
+    icon: {fileID: 2800000, guid: 73bf1544e70fa4c4d91ececcf0661fdb, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: d35f44ad3a279934c93790a8131b010d, type: 2}
+    subParameters: []
+    labels: []
+  - name: EmoteSet_65-96
+    icon: {fileID: 2800000, guid: 411795ff5c373774c95c69e9dafee3d6, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: c0ccda081fb207c48b35fe42ae0fd82d, type: 2}
+    subParameters: []
+    labels: []
+  - name: "\u30B3\u30F3\u30C8\u30ED\u30FC\u30EB\u30ED\u30C3\u30AF(Emote\u3068\u9023\u52D5)"
+    icon: {fileID: 2800000, guid: 63262f058ad8f914cb42079ddacc9876, type: 3}
+    type: 102
+    parameter:
+      name: NCCYCtrlLockBool
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: c0ccda081fb207c48b35fe42ae0fd82d, type: 2}
+    subParameters: []
+    labels: []

@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: ExpMenu_121-128
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: a8dda0dec1c123943b108fba1e1ffacd, type: 2}
+  controls:
+  - name: Emote121
+    icon: {fileID: 2800000, guid: 942e1d43763a0534dbe6bb186d29188a, type: 3}
+    type: 102
+    parameter:
+      name: NCCYEmoteInt
+    value: 121
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Emote122
+    icon: {fileID: 2800000, guid: 942e1d43763a0534dbe6bb186d29188a, type: 3}
+    type: 102
+    parameter:
+      name: NCCYEmoteInt
+    value: 122
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Emote123
+    icon: {fileID: 2800000, guid: 942e1d43763a0534dbe6bb186d29188a, type: 3}
+    type: 102
+    parameter:
+      name: NCCYEmoteInt
+    value: 123
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Emote124
+    icon: {fileID: 2800000, guid: 942e1d43763a0534dbe6bb186d29188a, type: 3}
+    type: 102
+    parameter:
+      name: NCCYEmoteInt
+    value: 124
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Emote125
+    icon: {fileID: 2800000, guid: 942e1d43763a0534dbe6bb186d29188a, type: 3}
+    type: 102
+    parameter:
+      name: NCCYEmoteInt
+    value: 125
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Emote126
+    icon: {fileID: 2800000, guid: 942e1d43763a0534dbe6bb186d29188a, type: 3}
+    type: 102
+    parameter:
+      name: NCCYEmoteInt
+    value: 126
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Emote127
+    icon: {fileID: 2800000, guid: 942e1d43763a0534dbe6bb186d29188a, type: 3}
+    type: 102
+    parameter:
+      name: NCCYEmoteInt
+    value: 127
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Emote128
+    icon: {fileID: 2800000, guid: 942e1d43763a0534dbe6bb186d29188a, type: 3}
+    type: 102
+    parameter:
+      name: NCCYEmoteInt
+    value: 128
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

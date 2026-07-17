@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Luchika_EXMenu
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: ec4a016e69aa3b3488cec60f1c28459d, type: 2}
+  controls:
+  - name: Facial_Set
+    icon: {fileID: 0}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: a4b02db0ec50746409cf38195a4b1e58, type: 2}
+    subParameters:
+    - name: Lighting
+    labels: []
+  - name: Facial_Patrs
+    icon: {fileID: 0}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: e7147822670cdcf4dbbd0b399f4e11ef, type: 2}
+    subParameters: []
+    labels: []
+  - name: Costume_Menu
+    icon: {fileID: 0}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: d6454596475a27148bc5f759d3e5031e, type: 2}
+    subParameters: []
+    labels: []
+  - name: Accessory_Menu
+    icon: {fileID: 0}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: ac8d8f06971ec3e458e1fe4f3a80341e, type: 2}
+    subParameters:
+    - name: Lighting
+    labels: []
+  - name: Hair_Menu
+    icon: {fileID: 0}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 6d2f9fc324d16f84aad0997d9f156b94, type: 2}
+    subParameters:
+    - name: Lighting
+    labels: []
+  - name: Body_Menu
+    icon: {fileID: 0}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 17ce58b3b7ce63640874c869b2f0aeed, type: 2}
+    subParameters: []
+    labels: []
+  - name: Lighting_Menu
+    icon: {fileID: 0}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 0aeb553a1694cef4385dd7163cb5e230, type: 2}
+    subParameters:
+    - name: Lighting
+    labels: []
