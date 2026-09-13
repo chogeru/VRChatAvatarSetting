@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: apache menu
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: f490467562bcd8745acd223eef1e6048, type: 2}
+  controls:
+  - name: Apache Weapons aim
+    icon: {fileID: 2800000, guid: 034db21f381a00b4088ce8844b973446, type: 3}
+    type: 102
+    parameter:
+      name: apacheaim
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Cannon Safety
+    icon: {fileID: 2800000, guid: c3af9c1571f0ac84485a73e81bff5d91, type: 3}
+    type: 102
+    parameter:
+      name: Safety
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Hydra Rockets
+    icon: {fileID: 2800000, guid: c4a21e5e94af8d1468e94ae9a7092e30, type: 3}
+    type: 101
+    parameter:
+      name: Rockets
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Flares
+    icon: {fileID: 2800000, guid: f1a3360e149b17d498d2688613ae3790, type: 3}
+    type: 101
+    parameter:
+      name: Flares
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Rotor Sounds
+    icon: {fileID: 2800000, guid: 75adb1691fb30c24fb358fa2e566f2c1, type: 3}
+    type: 102
+    parameter:
+      name: rotor sounds
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Apache Size
+    icon: {fileID: 2800000, guid: d73244792f332064d859d554ff0ed886, type: 3}
+    type: 203
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: size
+    labels: []

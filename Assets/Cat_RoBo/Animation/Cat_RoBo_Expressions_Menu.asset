@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Cat_RoBo_Expressions_Menu
+  m_EditorClassIdentifier: 
+  controls:
+  - name: Cat RoBo Emote
+    icon: {fileID: 2800000, guid: abf0a3a819a307148b226b7c437e7496, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 0
+    style: 0
+    subMenu: {fileID: 11400000, guid: 685b88cfd60838e47ac0e1af0f2cd2ec, type: 2}
+    subParameters: []
+    labels: []
+  - name: Speech Bubble
+    icon: {fileID: 2800000, guid: dbd7d348c7f1c7a4299191e7f8d82ac7, type: 3}
+    type: 102
+    parameter:
+      name: SpeechBubble
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: NadeNade
+    icon: {fileID: 2800000, guid: 9343e4502f6b57049ba00d3b1ef11959, type: 3}
+    type: 102
+    parameter:
+      name: ReceiverOnOff
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

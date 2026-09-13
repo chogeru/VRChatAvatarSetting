@@ -9,6 +9,23 @@
         "com.unity.burst": "1.8.7"
       }
     },
+    "com.coplaydev.unity-mcp": {
+      "version": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#main",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.screencapture": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.nuget.newtonsoft-json": "3.0.2",
+        "com.unity.test-framework": "1.1.31"
+      },
+      "hash": "c14de1e6dc01ab42d2bb358730cff954bce0ce6b"
+    },
     "com.hhotatea.avatar-pose-library": {
       "version": "file:com.hhotatea.avatar-pose-library",
       "depth": 0,
@@ -99,8 +116,8 @@
       "url": "https://packages.unity.com"
     },
     "com.unity.test-framework": {
-      "version": "1.1.29",
-      "depth": 0,
+      "version": "1.1.33",
+      "depth": 1,
       "source": "registry",
       "dependencies": {
         "com.unity.ext.nunit": "1.0.6",
@@ -212,8 +229,20 @@
         "com.unity.nuget.newtonsoft-json": "3.0.2"
       }
     },
+    "dev.limitex.avatar-compressor": {
+      "version": "file:dev.limitex.avatar-compressor",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
     "dev.vrlabs.av3manager": {
       "version": "file:dev.vrlabs.av3manager",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "jp.lilxyzw.avatar-utils": {
+      "version": "file:jp.lilxyzw.avatar-utils",
       "depth": 0,
       "source": "embedded",
       "dependencies": {}

@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: VGC_VGCFacialExpressionSettingSubSub1Menu
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 0}
+  controls:
+  - name: Unlock
+    icon: {fileID: 0}
+    type: 101
+    parameter:
+      name: VGCFacialExpressionSetting
+    value: 0
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u8D77\u3053\u308A"
+    icon: {fileID: 2800000, guid: 1c7c901912b54cb4ebcfaff9c2b54a06, type: 3}
+    type: 102
+    parameter:
+      name: VGCFacialExpressionSetting
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u30CF\u30A4\u30E9\u30A4\u30C8\u30AA\u30D5"
+    icon: {fileID: 2800000, guid: 11cdd2ea310281d45a1bda427aebea95, type: 3}
+    type: 102
+    parameter:
+      name: VGCFacialExpressionSetting
+    value: 2
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u30D3\u30C3\u30AF\u30EA\uFF01"
+    icon: {fileID: 2800000, guid: e66f4830093f5694d98617b0ae3be05e, type: 3}
+    type: 102
+    parameter:
+      name: VGCFacialExpressionSetting
+    value: 3
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u306F\u306B\u3083"
+    icon: {fileID: 2800000, guid: b3389e88dc1154b43bd947a840f454a7, type: 3}
+    type: 102
+    parameter:
+      name: VGCFacialExpressionSetting
+    value: 4
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u306F\u3045"
+    icon: {fileID: 2800000, guid: b3f598e0ec6c0b942a12af0d8aeb37e5, type: 3}
+    type: 102
+    parameter:
+      name: VGCFacialExpressionSetting
+    value: 5
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u306A\u3054\u307F"
+    icon: {fileID: 2800000, guid: b6e9f29882e25ce44adea84e9e049c66, type: 3}
+    type: 102
+    parameter:
+      name: VGCFacialExpressionSetting
+    value: 6
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u7B11\u9854"
+    icon: {fileID: 2800000, guid: a006de77a54f7d84cb8a4a95adae7e20, type: 3}
+    type: 102
+    parameter:
+      name: VGCFacialExpressionSetting
+    value: 7
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

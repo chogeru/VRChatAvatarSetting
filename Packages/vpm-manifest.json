@@ -32,6 +32,12 @@
     },
     "com.anatawa12.avatar-optimizer": {
       "version": "1.9.16"
+    },
+    "jp.lilxyzw.avatar-utils": {
+      "version": "2.1.2"
+    },
+    "dev.limitex.avatar-compressor": {
+      "version": "0.9.0"
     }
   },
   "locked": {
@@ -97,6 +103,18 @@
       "dependencies": {
         "nadena.dev.ndmf": ">=1.8.0 <2.0.0",
         "com.vrchat.avatars": ">=3.7.0 <3.11.0"
+      }
+    },
+    "jp.lilxyzw.avatar-utils": {
+      "version": "2.1.2",
+      "dependencies": {}
+    },
+    "dev.limitex.avatar-compressor": {
+      "version": "0.9.0",
+      "dependencies": {
+        "com.vrchat.avatars": ">=3.10.0",
+        "com.vrchat.base": ">=3.10.0",
+        "nadena.dev.ndmf": ">=1.10.0"
       }
     }
   }
