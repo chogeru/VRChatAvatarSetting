@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_sub_menu_exp_var02
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: acd3d78e1102e0944829f6ad652aa0b1, type: 2}
+  controls:
+  - name: CHILL
+    icon: {fileID: 2800000, guid: 162f62e715850584da4994826b7cf896, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: b5e5878aae084db429c0aff65dbf7348, type: 2}
+    subParameters: []
+    labels: []
+  - name: AMOROUS
+    icon: {fileID: 2800000, guid: 6ca66c1d08cc0cd49b9adb3a161b6551, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 9694c23c18811bd4eb75e63cdb78ac48, type: 2}
+    subParameters: []
+    labels: []
+  - name: DISGUSTED
+    icon: {fileID: 2800000, guid: 2c3ff113e0d7f034f8228c0252edde7d, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: d7b0687a4166dbf4088dc66cdc1173fc, type: 2}
+    subParameters: []
+    labels: []
+  - name: AGONY
+    icon: {fileID: 2800000, guid: a23f7176eb8488b4fa12e0a9ecb65ad1, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 82e07debdda594443a812fb379b0d921, type: 2}
+    subParameters: []
+    labels: []
+  - name: PANIC
+    icon: {fileID: 2800000, guid: 804b8979affb1164fb26f149af6688a4, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: bfbf1d6d7290aad4faa814bcf2088b51, type: 2}
+    subParameters: []
+    labels: []
+  - name: EVIL
+    icon: {fileID: 2800000, guid: 05177d852310c4644a3f16778496a7c9, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 0f82a052d15e18b418f00b62053ea9d1, type: 2}
+    subParameters: []
+    labels: []

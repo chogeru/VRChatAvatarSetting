@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_Sub_Menu_FaceEmote_02_Face_Exp3
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: f325dd6027ccaee4e8edb1027c16ac40, type: 2}
+  controls:
+  - name: CUSTOM01
+    icon: {fileID: 2800000, guid: db57210cc3fb2fd4db332b51675f98f6, type: 3}
+    type: 103
+    parameter:
+      name: CN_EMOTE_LOCK_ENABLE
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: a3be2b5571d512a47abc47d082324b55, type: 2}
+    subParameters: []
+    labels: []
+  - name: CUSTOM02
+    icon: {fileID: 2800000, guid: db57210cc3fb2fd4db332b51675f98f6, type: 3}
+    type: 103
+    parameter:
+      name: CN_EMOTE_LOCK_ENABLE
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 687512107bdc4094e815827e73f3b1fb, type: 2}
+    subParameters: []
+    labels: []

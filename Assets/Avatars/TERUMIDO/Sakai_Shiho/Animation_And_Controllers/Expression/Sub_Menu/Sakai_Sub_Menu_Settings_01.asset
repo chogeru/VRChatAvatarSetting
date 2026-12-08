@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_Sub_Menu_Settings_01
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: f325dd6027ccaee4e8edb1027c16ac40, type: 2}
+  controls:
+  - name: "\u30B3\u30F3\u30C8\u30ED\u30FC\u30E9\u30FC"
+    icon: {fileID: 2800000, guid: b884299de34fab546bec618d5fcf969a, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 7c23956f453811642bbcd721eb26509a, type: 2}
+    subParameters: []
+    labels: []
+  - name: "AFK\u5FA9\u5E30\u6642\u79FB\u52D5\u6709\u52B9"
+    icon: {fileID: 2800000, guid: 44b822c693fbd174d8f994ee312dd8e4, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_CN_AFK_LOCOMOTION_ENABLE
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u30C8\u30E9\u30C3\u30AD\u30F3\u30B0\u56DE\u5FA9"
+    icon: {fileID: 0}
+    type: 102
+    parameter:
+      name: SYNC_CN_TRACKING_RECOVERY_ENABLE
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u30C0\u30F3\u30B9\u30AE\u30DF\u30C3\u30AF\u6709\u52B9 [ NOT Saved ]"
+    icon: {fileID: 2800000, guid: 9a20b3a6641e1af4e95e058f361790cb, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_CN_DANCE_GIMMICK_ENABLE
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

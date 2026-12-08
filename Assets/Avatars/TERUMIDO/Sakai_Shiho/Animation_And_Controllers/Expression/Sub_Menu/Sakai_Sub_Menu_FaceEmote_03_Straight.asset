@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_Sub_Menu_FaceEmote_03_Straight
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: f325dd6027ccaee4e8edb1027c16ac40, type: 2}
+  controls:
+  - name: Straight01
+    icon: {fileID: 2800000, guid: 461304e1de1b57c4db6e65fd928d4458, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 163
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Straight02
+    icon: {fileID: 2800000, guid: 74ea77d300e43f547b5f5cea16658fdc, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 164
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Straight03
+    icon: {fileID: 2800000, guid: aaa7c7a3042daa24daedf83d23fc0d84, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 165
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Straight04
+    icon: {fileID: 2800000, guid: f4319614b180dff45baee5ef30096230, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 166
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

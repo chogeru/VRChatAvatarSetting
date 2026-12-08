@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_sub_menu_exp_var_amorous
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: acd3d78e1102e0944829f6ad652aa0b1, type: 2}
+  controls:
+  - name: Amorous01
+    icon: {fileID: 2800000, guid: 4d66a7f5be9fad34cbf4fe5b0a85ffea, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 73
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Amorous02
+    icon: {fileID: 2800000, guid: aa7fdd5bab6f5334b9d12a1edda83011, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 74
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Amorous03
+    icon: {fileID: 2800000, guid: e4fa9cdd4622d9b43a522b083dea7a16, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 75
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Amorous04
+    icon: {fileID: 2800000, guid: 1fb81077d18698d44a8a69e81bf13927, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 76
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Amorous05
+    icon: {fileID: 2800000, guid: ecb30a0b798479f43af9cfc4c3eaee2c, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 77
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Amorous06
+    icon: {fileID: 2800000, guid: ed03b2d6660f59b42b6c766699f7715f, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 78
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

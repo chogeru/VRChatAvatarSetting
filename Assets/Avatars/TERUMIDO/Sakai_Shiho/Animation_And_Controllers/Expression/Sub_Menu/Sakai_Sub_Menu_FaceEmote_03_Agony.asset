@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_Sub_Menu_FaceEmote_03_Agony
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: f325dd6027ccaee4e8edb1027c16ac40, type: 2}
+  controls:
+  - name: Agony01
+    icon: {fileID: 2800000, guid: 3e8bfc3d419124a4199b59bcbfdb41ea, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 131
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Agony02
+    icon: {fileID: 2800000, guid: 0cb15481dc97adf428b7cd0e975be527, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 132
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Agony03
+    icon: {fileID: 2800000, guid: ab0e4ed650fcc2c47ace36232508ce16, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 133
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Agony04
+    icon: {fileID: 2800000, guid: 08dc0023cd9c32d4ca003da94d9f5c86, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 134
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

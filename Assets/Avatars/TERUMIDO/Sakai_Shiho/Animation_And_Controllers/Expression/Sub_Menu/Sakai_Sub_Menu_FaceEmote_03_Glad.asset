@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_Sub_Menu_FaceEmote_03_Glad
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: f325dd6027ccaee4e8edb1027c16ac40, type: 2}
+  controls:
+  - name: Glad01
+    icon: {fileID: 2800000, guid: 20012d45b4d73bf478d34d83ea12df6e, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 43
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Glad02
+    icon: {fileID: 2800000, guid: e4def06bd33533d4c8fa5c6b4e16b337, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 44
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Glad03
+    icon: {fileID: 2800000, guid: ff170220a7abf504b83c31add982cdbe, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 45
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Glad04
+    icon: {fileID: 2800000, guid: 09670efaea1773d4c8655ee0f238d0b5, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 46
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Glad06
+    icon: {fileID: 2800000, guid: 249143b4e4aa1c2498c18d78b346a04f, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 48
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Glad07
+    icon: {fileID: 2800000, guid: a3b9cee514a4fb540a8c5e9ca41864e9, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 49
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Glad08
+    icon: {fileID: 2800000, guid: 75393b96adc83dd41a2a8bd30acc9175, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 50
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

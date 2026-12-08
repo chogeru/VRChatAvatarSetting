@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_Sub_Menu_FaceEmote_03_Panic
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: f325dd6027ccaee4e8edb1027c16ac40, type: 2}
+  controls:
+  - name: Panic01
+    icon: {fileID: 2800000, guid: 9f69f218d4a379443b01f1d1aa83a193, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 139
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Panic02
+    icon: {fileID: 2800000, guid: d18e9c48bd43abe4da5610b3cab6e5e2, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 140
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Panic03
+    icon: {fileID: 2800000, guid: 766a0b4efdd5a6e4488776ff25895656, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 141
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Panic04
+    icon: {fileID: 2800000, guid: 3d458381c52514e45a0ef35875a31d2d, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 142
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

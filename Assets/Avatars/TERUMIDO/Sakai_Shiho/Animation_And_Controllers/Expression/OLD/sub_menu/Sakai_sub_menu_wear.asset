@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_sub_menu_wear
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: acd3d78e1102e0944829f6ad652aa0b1, type: 2}
+  controls:
+  - name: Wear_Coat
+    icon: {fileID: 2800000, guid: 910f6a9767e8c344d8303a52c2775314, type: 3}
+    type: 102
+    parameter:
+      name: Wear_Coat
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Wear_Skirf
+    icon: {fileID: 2800000, guid: dc899f017e292524caff3fe0b059d7b0, type: 3}
+    type: 102
+    parameter:
+      name: Wear_Skirf
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Wear_Cardigan
+    icon: {fileID: 2800000, guid: 609cbacaaa2ca4245bfe418bfa95378f, type: 3}
+    type: 102
+    parameter:
+      name: Wear_Cardigan
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Wear_Boots
+    icon: {fileID: 2800000, guid: ae04a55cee97c83489a40297590b1b8b, type: 3}
+    type: 102
+    parameter:
+      name: Wear_Boots
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Wear_Skirt
+    icon: {fileID: 2800000, guid: fdeee453ace38184f91707f2840f65e9, type: 3}
+    type: 102
+    parameter:
+      name: Wear_Skirt
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Breast_large1
+    icon: {fileID: 2800000, guid: 519a060355aece5468b65a0eabbb3414, type: 3}
+    type: 203
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: Breast_large1
+    labels: []
+  - name: Breast_small1
+    icon: {fileID: 2800000, guid: 180b944c680ab8442a66a07926ae3a32, type: 3}
+    type: 203
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: Breast_small1
+    labels: []

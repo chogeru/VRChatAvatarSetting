@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_Sub_Menu_FaceEmote_01
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: f325dd6027ccaee4e8edb1027c16ac40, type: 2}
+  controls:
+  - name: Face_Exp1
+    icon: {fileID: 2800000, guid: db57210cc3fb2fd4db332b51675f98f6, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 0
+    style: 0
+    subMenu: {fileID: 11400000, guid: 664590c530b2af043afb7ad113a3f75f, type: 2}
+    subParameters: []
+    labels: []
+  - name: Face_Exp2
+    icon: {fileID: 2800000, guid: db57210cc3fb2fd4db332b51675f98f6, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 0
+    style: 0
+    subMenu: {fileID: 11400000, guid: 76c57cd4d77a8dd4cba35a0a7dc51bdc, type: 2}
+    subParameters: []
+    labels: []
+  - name: Face_Exp3
+    icon: {fileID: 2800000, guid: db57210cc3fb2fd4db332b51675f98f6, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 0
+    style: 0
+    subMenu: {fileID: 11400000, guid: d73eb3731227c20488ef64412ef39f1e, type: 2}
+    subParameters: []
+    labels: []
+  - name: Punctuation_Mark
+    icon: {fileID: 2800000, guid: aabc473a9c6b2c14f87aa0d088fafee8, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: e606a0c33ae20e6478c56d9d7d16c540, type: 2}
+    subParameters: []
+    labels: []

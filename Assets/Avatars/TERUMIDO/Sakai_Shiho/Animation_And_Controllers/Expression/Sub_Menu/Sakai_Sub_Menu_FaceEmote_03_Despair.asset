@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_Sub_Menu_FaceEmote_03_Despair
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: f325dd6027ccaee4e8edb1027c16ac40, type: 2}
+  controls:
+  - name: Despair01
+    icon: {fileID: 2800000, guid: a99e142ad62b14b45aedaab136020325, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 75
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Despair02
+    icon: {fileID: 2800000, guid: cdbd299aa0a2a944785fb2e55b617d11, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 76
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Despair03
+    icon: {fileID: 2800000, guid: c2bb7ca9a159a354085b86086e070d48, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 77
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Despair04
+    icon: {fileID: 2800000, guid: fe724641b8956ef45ac42cf9b59cac65, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 78
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Despair05
+    icon: {fileID: 2800000, guid: 7c9f88130af2cba42b1f1cc6109cfcb4, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 79
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Despair07
+    icon: {fileID: 2800000, guid: 860e1a0248dbb1641b6242ca70f722c7, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 81
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Despair08
+    icon: {fileID: 2800000, guid: a2b4b2b8114163545a08914686c88dc9, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_EM_EMOTE
+    value: 82
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

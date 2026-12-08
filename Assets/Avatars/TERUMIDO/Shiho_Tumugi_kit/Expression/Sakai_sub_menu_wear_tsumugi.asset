@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_sub_menu_wear_tsumugi
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: 54c80b8329d56eb409c2d2822dd58179, type: 2}
+  controls:
+  - name: Wear_Shirts_Tsumugi
+    icon: {fileID: 2800000, guid: cc0d4cd15a4d9ed4d8a2e0c0e014cc0d, type: 3}
+    type: 102
+    parameter:
+      name: Wear_Shirts_Tsumugi
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Wear_Cardigan_Tsumugi
+    icon: {fileID: 2800000, guid: 775ba74bd785c0b46a54c8eeb117352c, type: 3}
+    type: 102
+    parameter:
+      name: Wear_Cardigan_Tsumugi
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Wear_ Socks_Tsumugi
+    icon: {fileID: 2800000, guid: d7bc60b161280ab46ab426ac0f1950ff, type: 3}
+    type: 102
+    parameter:
+      name: Wear_ Socks_Tsumugi
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Wear_Scrunchie_Tsumugi
+    icon: {fileID: 2800000, guid: fd6e88344e4b62e47a7d1c8797e24057, type: 3}
+    type: 102
+    parameter:
+      name: Wear_Scrunchie_Tsumugi
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

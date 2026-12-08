@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_Sub_Menu_Adjustment_02_Face
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: f325dd6027ccaee4e8edb1027c16ac40, type: 2}
+  controls:
+  - name: Yokoge_OFF
+    icon: {fileID: 2800000, guid: d5bdd0ffb52793a49b8b0b9de1b9a84d, type: 3}
+    type: 102
+    parameter:
+      name: Face_Other_Yokoge
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Hige_OFF
+    icon: {fileID: 2800000, guid: ed807269eb63b4946b3e5eaf3487d096, type: 3}
+    type: 102
+    parameter:
+      name: Face_Other_Hige
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: 
+    labels: []
+  - name: Muzzle_long
+    icon: {fileID: 2800000, guid: 92a82cbe217ceec45ab79747e34278ab, type: 3}
+    type: 203
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: Face_Other_Muzzle
+    labels: []
+  - name: Pupil_thin
+    icon: {fileID: 2800000, guid: b5efb6ecabca1804ca15a0bdabe0a707, type: 3}
+    type: 203
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: Face_Other_Pupil_Thin
+    labels: []
+  - name: Pupil_wide
+    icon: {fileID: 2800000, guid: 72b3183bf06868d449e5b8e03282c10c, type: 3}
+    type: 203
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters:
+    - name: Face_Other_Pupil_Wide
+    labels: []

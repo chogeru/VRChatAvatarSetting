@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_sub_menu_exp_var01
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: acd3d78e1102e0944829f6ad652aa0b1, type: 2}
+  controls:
+  - name: GLAD
+    icon: {fileID: 2800000, guid: ce84b3e8c423e83439e23b14fd6f2f4b, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 737bc6011daab9d4b9eb09b0fb4ab283, type: 2}
+    subParameters: []
+    labels: []
+  - name: ANGRY
+    icon: {fileID: 2800000, guid: 7064d76b1c7715d46b31e8aa9e57ff50, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 6ea27389a66851149a15cfc65a67051b, type: 2}
+    subParameters: []
+    labels: []
+  - name: SAD
+    icon: {fileID: 2800000, guid: 992ba45b7d45ad1418e6753474dae325, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 6de09a02743965d499677ddf6d21351a, type: 2}
+    subParameters: []
+    labels: []
+  - name: FUN
+    icon: {fileID: 2800000, guid: d0996e8c99ddf6546bd54d6e754e6885, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 3b4fe9fd98a9c46409df216d4a18d171, type: 2}
+    subParameters: []
+    labels: []
+  - name: DESPAIR
+    icon: {fileID: 2800000, guid: ce2593e7a74f45a44b0fe60719d3bc22, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: cf715c7514730044a9fc8368e058f108, type: 2}
+    subParameters: []
+    labels: []
+  - name: INCITE
+    icon: {fileID: 2800000, guid: d8978d0a69fb0264391e679fa39d5b2f, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 54a7546f69faa354fb8196571d52d357, type: 2}
+    subParameters: []
+    labels: []
+  - name: PASSION
+    icon: {fileID: 2800000, guid: 17eed4b984918d845851421196e8fc36, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 2824fe380773078498319da821c8cea5, type: 2}
+    subParameters: []
+    labels: []
+  - name: TROUBLE
+    icon: {fileID: 2800000, guid: 97ebd57a75a169a42ae1f7e63ad3ace3, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: eac536134a8b10c4e82ed4597e217104, type: 2}
+    subParameters: []
+    labels: []

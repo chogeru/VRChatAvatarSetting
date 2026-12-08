@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_sub_menu_exp_var_evil
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: acd3d78e1102e0944829f6ad652aa0b1, type: 2}
+  controls:
+  - name: Evil01
+    icon: {fileID: 2800000, guid: 53959fbaa7ad0b44eab9cbcb6350358a, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 105
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Evil02
+    icon: {fileID: 2800000, guid: 5cd112b1a46dae74f85942e702f2854e, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 106
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Evil03
+    icon: {fileID: 2800000, guid: d9f35fed41e86e5409719e7695d6ab3a, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 107
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Evil04
+    icon: {fileID: 2800000, guid: 8415ba6e0fba1744c8a3e911046734b4, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 108
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Evil08
+    icon: {fileID: 2800000, guid: 9cd1f13ec45bdd040b32bcddfcb4c410, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 112
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

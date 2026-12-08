@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_sub_menu_exp_var_disgusted
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: acd3d78e1102e0944829f6ad652aa0b1, type: 2}
+  controls:
+  - name: Disgusted01
+    icon: {fileID: 2800000, guid: ae464a56dc5772c4bb37e07f0be96c35, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 81
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Disgusted02
+    icon: {fileID: 2800000, guid: a5bfe74cb9f8d6b43aaff859911006f7, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 82
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Disgusted03
+    icon: {fileID: 2800000, guid: 2034e6ab9ce142644a75ae528d102a43, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 83
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Disgusted04
+    icon: {fileID: 2800000, guid: fd9eb4c0230800c42b6b1c9eb1a72750, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 84
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: Disgusted08
+    icon: {fileID: 2800000, guid: c38976809944a3a40a4a0c4e02a12eac, type: 3}
+    type: 102
+    parameter:
+      name: Exp_Var_Value
+    value: 88
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []

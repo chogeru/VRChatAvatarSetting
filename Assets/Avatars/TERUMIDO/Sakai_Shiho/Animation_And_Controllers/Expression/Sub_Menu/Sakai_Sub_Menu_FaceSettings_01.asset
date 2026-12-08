@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -340790334, guid: 67cc4cb7839cd3741b63733d5adf0442, type: 3}
+  m_Name: Sakai_Sub_Menu_FaceSettings_01
+  m_EditorClassIdentifier: 
+  Parameters: {fileID: 11400000, guid: f325dd6027ccaee4e8edb1027c16ac40, type: 2}
+  controls:
+  - name: "Contact\u8868\u60C5\u56FA\u5B9A\u6709\u52B9"
+    icon: {fileID: 2800000, guid: bc4e8796c8e6dec479e858cf4c064c98, type: 3}
+    type: 102
+    parameter:
+      name: CN_CONTACT_EMOTE_LOCK_ENABLE
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u8868\u60C5\u4E0A\u66F8\u304D\u6709\u52B9"
+    icon: {fileID: 2800000, guid: bf4399c556bf57041b5e17327760ad62, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_CN_EMOTE_OVERRIDE_ENABLE
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u8868\u60C5\u6307\u5B9A\u30BF\u30A4\u30D7"
+    icon: {fileID: 2800000, guid: 39910f74d255a0b4ca1c1d1fbac59d8d, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: 74427fff6ec24ab4ebfadaa2c33d2e83, type: 2}
+    subParameters: []
+    labels: []
+  - name: "\u8868\u60C5\u30D1\u30BF\u30FC\u30F3\u5207\u308A\u66FF\u3048"
+    icon: {fileID: 2800000, guid: 2c03ba12be7fafe449be002727745fe3, type: 3}
+    type: 103
+    parameter:
+      name: 
+    value: 1
+    style: 0
+    subMenu: {fileID: 11400000, guid: a526c3f794fcae84085a231601de41c5, type: 2}
+    subParameters: []
+    labels: []
+  - name: "\u307E\u3070\u305F\u304D\u7121\u52B9"
+    icon: {fileID: 2800000, guid: 7a0539edaf5d3e44aac75dd3540674ed, type: 3}
+    type: 102
+    parameter:
+      name: SYNC_CN_FORCE_BLINK_DISABLE
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  - name: "\u8868\u60C5\u56FA\u5B9A ON/OFF"
+    icon: {fileID: 2800000, guid: 28b4a8b53ad2c4e4ba5c1a640f72a87e, type: 3}
+    type: 102
+    parameter:
+      name: CN_EMOTE_LOCK_ENABLE
+    value: 1
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
