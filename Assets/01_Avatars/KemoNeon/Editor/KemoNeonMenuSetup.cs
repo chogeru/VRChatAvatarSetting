@@ -177,6 +177,8 @@ namespace KemoNeon.EditorTools
                 var clip = new AnimationClip { name = name };
                 foreach (var (prop, val) in new[] { ("r", c.r), ("g", c.g), ("b", c.b), ("a", 1f) })
                     clip.SetCurve("Body", typeof(SkinnedMeshRenderer), "material._Color2nd." + prop, AnimationCurve.Constant(0, 1f / 60f, val));
+                // neon afterimage / pens take the same colour as start colour of new particles
+                KemoNeonNeonArt.AddColorCurves(clip, AnimationCurve.Constant(0, 1f / 60f, c.r), AnimationCurve.Constant(0, 1f / 60f, c.g), AnimationCurve.Constant(0, 1f / 60f, c.b), 1f / 60f);
                 return SaveAsset(clip, $"{Dir}/Clips/{file}.anim");
             }
             var colorClips = new List<AnimationClip>();
@@ -203,6 +205,7 @@ namespace KemoNeon.EditorTools
                 gamingClip.SetCurve("Body", typeof(SkinnedMeshRenderer), "material._Color2nd.g", cg);
                 gamingClip.SetCurve("Body", typeof(SkinnedMeshRenderer), "material._Color2nd.b", cb);
                 gamingClip.SetCurve("Body", typeof(SkinnedMeshRenderer), "material._Color2nd.a", AnimationCurve.Constant(0, period, 1f));
+                KemoNeonNeonArt.AddColorCurves(gamingClip, cr, cg, cb, period);
                 var st = AnimationUtility.GetAnimationClipSettings(gamingClip); st.loopTime = true; AnimationUtility.SetAnimationClipSettings(gamingClip, st);
                 SaveAsset(gamingClip, $"{Dir}/Clips/KN_Line_Gaming.anim");
             }
@@ -536,10 +539,11 @@ namespace KemoNeon.EditorTools
             // manga marks (from the Helltaker faces), then lights + invisible (built last so 透明化 also covers KN_MangaFX)
             var manga = KemoNeonMangaFx.Build(avatar, root.transform);
             var mage = KemoNeonMageSetup.Build(avatar, root.transform);
+            var neonArt = KemoNeonNeonArt.Build(avatar, root.transform);
             var extra = KemoNeonExtraGimmicks.Build(avatar, root.transform);
 
             AssetDatabase.SaveAssets();
-            return touch + " | " + manga + " | " + mage + " | " + extra + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
+            return touch + " | " + manga + " | " + mage + " | " + neonArt + " | " + extra + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
         }
     }
 }

@@ -67,6 +67,7 @@ namespace KemoNeon.EditorTools
         public static List<SpellTL> Timeline;
         public static List<(string path, List<string> spells)> SharedPaths;
         static Dictionary<GameObject, string> groupPath;
+        static GameObject persist;
 
         // ------------------------------------------------------------------ helpers
         static void EnsureDir(string path)
@@ -680,7 +681,7 @@ namespace KemoNeon.EditorTools
         }
 
         // ---- 解: crescent blade waves (white core, black seam, red glow + trail) flying forward, speed lines, cut bursts where they land
-        static GameObject SlashFly(Transform parent, string name, Vector3 p, Color c, float[] shots, float[] rolls, float speed, float range, float s = 1f)
+        static GameObject SlashFly(Transform parent, string name, Vector3 p, Color c, float[] shots, float[] rolls, float speed, float range, float s = 1f, bool marks = false)
         {
             var g = Group(parent, name, P(p), FwdRot);
             float travel = range / speed;
@@ -701,7 +702,8 @@ namespace KemoNeon.EditorTools
                 }
                 var glow = Cres("Glow", Mat("AnimeSlash_2"), 2.7f * s, c, 40f);
                 Cres("Ink", InkMat("AnimeSlash_2"), 2.1f * s, InkCol, 20f);
-                Cres("Core", Mat("AnimeSlash_2", false, true), 1.75f * s, Color.white, 0f);
+                var core = Cres("Core", Mat("AnimeSlash_2", false, true), 1.75f * s, Color.white, 0f);
+                if (marks) WallMarks(core, c, rolls[i % rolls.Length]);
                 var tr = glow.trails; tr.enabled = true; tr.ratio = 1f; tr.lifetime = 0.3f; tr.minVertexDistance = 0.05f; tr.worldSpace = true; tr.dieWithParticles = false;
                 tr.inheritParticleColor = false; tr.colorOverLifetime = new ParticleSystem.MinMaxGradient(c); tr.widthOverTrail = new ParticleSystem.MinMaxCurve(0.2f, C(0, 1, 1, 0));
                 glow.GetComponent<ParticleSystemRenderer>().trailMaterial = Mat("Trail_TaperedSoft");
@@ -712,6 +714,37 @@ namespace KemoNeon.EditorTools
             var mf = PS(g, "Muzzle", "StarImpactFlare"); Bursts(mf, shots, 1); Life(mf, 0.2f); Size(mf, 1.2f * s); Col(mf, Color.Lerp(c, Color.white, 0.3f)); RandRot(mf);
             CutBurst(g.transform, "Hit", p + new Vector3(0, 0, range), c, shots.Select(x => x + travel).ToArray(), 1.1f * s);
             return g;
+        }
+
+        /// <summary>The blade wave dies on world geometry (walls, floors) and spawns sparks and a slash mark that stays a few seconds.</summary>
+        static void WallMarks(ParticleSystem core, Color c, float roll)
+        {
+            var col = core.collision; col.enabled = true; col.type = ParticleSystemCollisionType.World; col.mode = ParticleSystemCollisionMode.Collision3D;
+            col.quality = ParticleSystemCollisionQuality.Medium; col.collidesWith = (1 << 0) | (1 << 11); col.lifetimeLoss = 1f; col.bounce = 0f; col.dampen = 1f;
+            col.radiusScale = 0.15f; col.enableDynamicColliders = false; col.sendCollisionMessages = false;
+            // the sub-emitters sit in the always-active Persist group (not under the spell group, which is switched off when the spell ends)
+            ParticleSystem Sub(string n, string tex, Material mat)
+            {
+                var ps = PS(persist, core.name.Replace("Core", "Kai") + "_" + n, tex, true); ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = mat;
+                var m = ps.main; m.loop = false; m.duration = 0.1f; m.playOnAwake = false;
+                return ps;
+            }
+            var sp = Sub("WallSparks", "Spark_1", Mat("Spark_1")); sp.emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 45) });
+            Shape(sp, ParticleSystemShapeType.Sphere, 0.1f); Speed(sp, 3f, 12f); Life(sp, 0.2f, 0.6f); Size(sp, 0.05f, 0.12f); Col(sp, c, Color.white); Stretch(sp, 0.04f, 2.5f); Gravity(sp, 1f);
+            var fl = Sub("WallFlash", "StarImpactFlare", Mat("StarImpactFlare")); fl.emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 1) });
+            Life(fl, 0.3f); Size(fl, 2.4f); Col(fl, c); RandRot(fl); Alpha(fl, 0f, 0.3f);
+            var mk = Sub("WallMark", "KN_SlashLine", Mat("KN_SlashLine", false, true)); mk.emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 1) });
+            Life(mk, 3.5f); Col(mk, Color.Lerp(c, Color.white, 0.35f));
+            { var m = mk.main; m.startSize3D = true; m.startSizeX = 0.22f; m.startSizeY = 2.4f; m.startSizeZ = 1f; m.startRotation = (90f - roll) * Mathf.Deg2Rad; }
+            { var so = mk.sizeOverLifetime; so.enabled = true; so.separateAxes = true; so.x = new ParticleSystem.MinMaxCurve(1f, C(0, 1.6f, 0.05f, 1f, 1, 0.7f)); so.y = new ParticleSystem.MinMaxCurve(1f, C(0, 0.2f, 0.04f, 1f, 1, 1f)); so.z = new ParticleSystem.MinMaxCurve(1f, C(0, 1, 1, 1)); }
+            Alpha(mk, 0f, 0.7f);
+            var gw = Sub("WallMarkGlow", "KN_SlashLine", Mat("KN_SlashLine")); gw.emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 1) });
+            Life(gw, 3.5f); Col(gw, c);
+            { var m = gw.main; m.startSize3D = true; m.startSizeX = 0.9f; m.startSizeY = 2.8f; m.startSizeZ = 1f; m.startRotation = (90f - roll) * Mathf.Deg2Rad; }
+            Alpha(gw, 0f, 0.5f);
+            { var cm = core.main; cm.playOnAwake = true; }
+            var se = core.subEmitters; se.enabled = true;
+            foreach (var x in new[] { sp, fl, mk, gw }) se.AddSubEmitter(x, ParticleSystemSubEmitterType.Collision, ParticleSystemSubEmitterProperties.InheritNothing);
         }
 
         // ---- a cloud of instant cuts in a region (連斬 target, domain)
@@ -832,16 +865,9 @@ namespace KemoNeon.EditorTools
             Bursts(gl, new[] { 0f }, 1); { var m = gl.main; m.loop = true; m.maxParticles = 1; } Life(gl, 1000f); Size(gl, 9f); Col(gl, new Color(1f, 0.1f, 0.12f, 0.8f));
             var up = Quaternion.LookRotation(Up, Fwd);
             Vector3 L(float x, float y, float z) => g.transform.TransformPoint(new Vector3(x, y, z));
-            int li = 0;
-            foreach (var x in new[] { -2.3f, 2.3f }) foreach (var z in new[] { -1.5f, 1.5f })
-                {
-                    var la = PS(riser, "Lantern" + li++, "KN_Glow", L(x, 3.35f, z * 1.12f), avatarT.rotation); Loop(la, 10); Life(la, 0.2f, 0.35f); Size(la, 0.7f, 1.0f);
-                    Col(la, c, new Color(1f, 0.45f, 0.25f)); { var m = la.main; m.maxParticles = 10; }
-                }
             var shaft = PS(riser, "Shaft", "KN_Pillar", L(0f, 9f, -2.2f), avatarT.rotation); Render(shaft, ParticleSystemRenderMode.VerticalBillboard); Fudge(shaft, 85f);
             Bursts(shaft, new[] { 0f }, 1); { var m = shaft.main; m.loop = true; m.maxParticles = 1; m.startSize3D = true; m.startSizeX = 6f; m.startSizeY = 20f; m.startSizeZ = 1f; }
             Life(shaft, 1000f); Col(shaft, new Color(c.r, c.g, c.b, 0.6f));
-            var win = PS(riser, "Doorway", "KN_Glow", L(0f, 1.8f, 1.0f), avatarT.rotation); Loop(win, 6); Life(win, 0.4f, 0.6f); Size(win, 2.2f, 2.8f); Col(win, new Color(c.r, c.g, c.b, 0.7f));
             // eruption where it breaks out of the ground
             var er = PS(g, "Eruption", "Smoke_DissipateFlipbook", P(p) + Up * 0.2f, up, true, true); Fudge(er, 45f);
             Bursts(er, new[] { 0f, 0.15f }, 18); { var sh = er.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(7f, 5f, 0.1f); }
@@ -1103,6 +1129,8 @@ namespace KemoNeon.EditorTools
             var spell = Group(fxRoot.transform, "Spell", avatarT.position, avatarT.rotation);    // lifted while floating
             var ground = Group(fxRoot.transform, "Ground", avatarT.position, avatarT.rotation);  // stays on the ground
             var aura = Aura(spell.transform);
+            // wall marks live here, outside the spell groups, so they stay after the spell has ended
+            persist = Group(fxRoot.transform, "Persist", avatarT.position, avatarT.rotation);
             var chargeL = Charge(fxRoot.transform, "ChargeL", an, HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleProximal);
             var chargeR = Charge(fxRoot.transform, "ChargeR", an, HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal);
             var shared = new[] { aura, chargeL, chargeR };
@@ -1162,7 +1190,7 @@ namespace KemoNeon.EditorTools
             {
                 var s = S("Kai"); var c = s.color;
                 s.On(chargeL, 0.05f, 1.1f);
-                s.On(SlashFly(st, "Kai_Slashes", new Vector3(0.04f, 1.17f, 0.62f), c, new[] { 0f, 0.28f, 0.56f }, new[] { 62f, 118f, 90f }, 22f, 8f), 0.38f);
+                s.On(SlashFly(st, "Kai_Slashes", new Vector3(0.04f, 1.17f, 0.62f), c, new[] { 0f, 0.28f, 0.56f }, new[] { 62f, 118f, 90f }, 22f, 8f, 1f, true), 0.38f);
             }
             {
                 var s = S("Rensa"); var c = s.color;
@@ -1212,7 +1240,7 @@ namespace KemoNeon.EditorTools
                 float len = o.GetComponent<AudioSource>().clip.length;
                 s.On(o, t, Mathf.Min(until > 0f ? until : t + len + 0.05f, s.len + Tail));
             }
-            // ---- voice lines (Mage/Voice/KN_Voice_<key>.mp3, generated with ElevenLabs; 領域展開 is the user's own clip)
+            // ---- voice line (Mage/Voice/KN_Voice_<key>.mp3): 領域展開 uses the user's own clip
             var voiceRoot = Group(fxRoot.transform, "Voice", P(new Vector3(0, 1.5f, 0.1f)), avatarT.rotation);
             int voices = 0;
             void Voice(string key, float t)
@@ -1230,8 +1258,7 @@ namespace KemoNeon.EditorTools
                 AddSpatial(o);
                 var s = S(key); s.On(o, t, Mathf.Min(t + clip.length + 0.05f, s.len + Tail)); voices++;
             }
-            Voice("Arcane", 0.15f); Voice("Frost", 0f); Voice("Lightning", 0.35f); Voice("Ray", 0.25f); Voice("Nova", 0.3f); Voice("Thunder", 0.6f); Voice("Boost", 0.2f);
-            Voice("Kai", 0f); Voice("Rensa", 1.0f); Voice("Domain", 0f); Voice("WorldCut", 0f);
+            Voice("Domain", 0f);   // only 領域展開 has a voice line
 
             const string MA = "SFX_Vefects_Stylized_Magic_Attack_", SL = "SFX_Vefects_Stylized_Slash_", AN = "SFX_Vefects_Anime_Stylized_";
             Snd("Arcane", MA + "Void_Cast", 0.3f); Snd("Arcane", MA + "Void_Projectile", 1.78f); Snd("Arcane", "SFX_Vefects_Flipbook_Explosion_Magic_01", 3.55f);
@@ -1260,7 +1287,7 @@ namespace KemoNeon.EditorTools
 
             var groups = fxRoot.GetComponentsInChildren<Transform>(true)
                 .Where(t => t.parent == spell.transform || t.parent == ground.transform || t.parent == fxRoot.transform || t.parent == sfxRoot.transform || t.parent == voiceRoot.transform)
-                .Select(t => t.gameObject).Where(g => g != spell && g != ground && g != sfxRoot && g != voiceRoot).ToList();
+                .Select(t => t.gameObject).Where(g => g != spell && g != ground && g != sfxRoot && g != voiceRoot && g != persist).ToList();
             foreach (var g in groups) g.SetActive(false);
             groupPath = groups.ToDictionary(g => g, g => Rel(g.transform));
             foreach (var s in Timeline)
