@@ -31,7 +31,7 @@ namespace KemoNeon.EditorTools
         const string TexSrc = "D:/UnityGithub/UnityFCAW/UnityFC/Assets/ThirdParty/VFX/Piloto Studio/Textures/";
         const string VrcLocomotion = "Packages/com.vrchat.avatars/Samples/AV3 Demo Assets/Animation/Controllers/vrc_AvatarV3LocomotionLayer.controller";
         const string SfxSrc = "D:/UnityGithub/UnityFCAW/UnityFC/Assets/ThirdParty/Audio/Vefects/Stylized Sound Effects Bundle/";
-        public const string LocoParam = "KN_Loco", SpellParam = "KN_Mage", SfxParam = "KN_MageSfx";
+        public const string LocoParam = "KN_Loco", SpellParam = "KN_Mage", SfxParam = "KN_MageSfx", VoiceParam = "KN_MageVoice";
         public const float LocoGround = 0.5f, LocoFly = 1f;
         // blend thresholds: <=0.2 default, 0.3..0.7 ground, >=0.8 floating (a synced 0.5 arrives as ~0.496/0.504)
         // release points of the flying motions sit ~0.23 m above the ground ones (hips are 0.17 higher, arms lift a bit more)
@@ -54,6 +54,7 @@ namespace KemoNeon.EditorTools
             public Color color; public float len;
             public Dictionary<GameObject, List<Interval>> active = new Dictionary<GameObject, List<Interval>>();
             public Dictionary<GameObject, AnimationCurve> scale = new Dictionary<GameObject, AnimationCurve>();
+            public List<(GameObject go, Type type, string prop, AnimationCurve curve)> extra = new List<(GameObject, Type, string, AnimationCurve)>();
             public float[] preview;
             public Dictionary<string, List<Interval>> activeP;     // same, by avatar-relative path (for Preview)
             public Dictionary<string, AnimationCurve> scaleP;
@@ -229,6 +230,35 @@ namespace KemoNeon.EditorTools
                 float taper = Mathf.Pow(Mathf.Sin(Mathf.PI * v), 0.6f);
                 float x = (u - 0.5f) * 2f / Mathf.Max(0.05f, taper);
                 return Mathf.Exp(-x * x * 60f) + Mathf.Exp(-x * x * 6f) * 0.35f;
+            });
+            Gen("KN_DomainSigil", 512, 512, (u, v) =>
+            {
+                float x = (u - 0.5f) * 2f, y = (v - 0.5f) * 2f, r = Mathf.Sqrt(x * x + y * y), a = Mathf.Atan2(y, x);
+                if (r > 1f) return 0f;
+                float Ring(float rr, float w) => Mathf.Exp(-Mathf.Pow((r - rr) / w, 2f));
+                float val = Ring(0.96f, 0.012f) + Ring(0.91f, 0.006f) * 0.8f + Ring(0.64f, 0.01f) + Ring(0.6f, 0.005f) * 0.7f + Ring(0.22f, 0.008f) * 0.8f;
+                // tick marks between the outer rings
+                float tick = Mathf.Pow(Mathf.Abs(Mathf.Cos(a * 36f)), 60f) * (r > 0.91f && r < 0.96f ? 1f : 0f);
+                // radial slash marks of varying length between the middle and outer rings
+                var rnd = new System.Random(7); float slash = 0f;
+                for (int k = 0; k < 28; k++)
+                {
+                    float ang = k * Mathf.PI * 2f / 28f + (float)rnd.NextDouble() * 0.08f, r0 = 0.66f + (float)rnd.NextDouble() * 0.06f, r1 = 0.74f + (float)rnd.NextDouble() * 0.15f;
+                    float dx = Mathf.Cos(ang), dy = Mathf.Sin(ang), along = x * dx + y * dy, perp = Mathf.Abs(-x * dy + y * dx);
+                    if (along < r0 || along > r1) continue;
+                    float tpos = (along - r0) / (r1 - r0), width = 0.012f * Mathf.Sin(Mathf.PI * tpos);
+                    slash = Mathf.Max(slash, Mathf.Exp(-Mathf.Pow(perp / Mathf.Max(0.001f, width), 2f)));
+                }
+                // crossing cuts through the centre
+                float cuts = 0f;
+                foreach (var ang in new[] { 0.35f, 1.2f, 2.05f, 2.75f })
+                {
+                    float dx = Mathf.Cos(ang), dy = Mathf.Sin(ang), along = x * dx + y * dy, perp = Mathf.Abs(-x * dy + y * dx);
+                    float tpos = Mathf.Clamp01((along + 0.58f) / 1.16f), width = 0.016f * Mathf.Sin(Mathf.PI * tpos);
+                    if (Mathf.Abs(along) < 0.58f) cuts = Mathf.Max(cuts, Mathf.Exp(-Mathf.Pow(perp / Mathf.Max(0.001f, width), 2f)));
+                }
+                float glow = Mathf.Exp(-Mathf.Pow((r - 0.8f) / 0.25f, 2f)) * 0.12f;
+                return Mathf.Max(val, Mathf.Max(tick, Mathf.Max(slash, cuts * 0.9f))) + glow;
             });
             // shrine faces: dark wood with glowing red outlines and faint vertical grain
             {
@@ -788,7 +818,8 @@ namespace KemoNeon.EditorTools
         static GameObject Shrine(Transform parent, string name, Vector3 p, Color c)
         {
             var g = Group(parent, name, P(p), FwdRot);
-            var mo = new GameObject("Mesh"); mo.transform.SetParent(g.transform, false);
+            var riser = new GameObject("Riser"); riser.transform.SetParent(g.transform, false);   // animated up out of the ground
+            var mo = new GameObject("Mesh"); mo.transform.SetParent(riser.transform, false);
             mo.AddComponent<MeshFilter>().sharedMesh = MakeShrine();
             var mr = mo.AddComponent<MeshRenderer>();
             var path = $"{Dir}/Materials/KN_Mage_Shrine.mat";
@@ -800,6 +831,26 @@ namespace KemoNeon.EditorTools
             var gl = PS(g, "BaseGlow", "Ring_InnerOuterGlow", P(p) + Up * 0.05f, avatarT.rotation); Render(gl, ParticleSystemRenderMode.HorizontalBillboard);
             Bursts(gl, new[] { 0f }, 1); { var m = gl.main; m.loop = true; m.maxParticles = 1; } Life(gl, 1000f); Size(gl, 9f); Col(gl, new Color(1f, 0.1f, 0.12f, 0.8f));
             var up = Quaternion.LookRotation(Up, Fwd);
+            Vector3 L(float x, float y, float z) => g.transform.TransformPoint(new Vector3(x, y, z));
+            int li = 0;
+            foreach (var x in new[] { -2.3f, 2.3f }) foreach (var z in new[] { -1.5f, 1.5f })
+                {
+                    var la = PS(riser, "Lantern" + li++, "KN_Glow", L(x, 3.35f, z * 1.12f), avatarT.rotation); Loop(la, 10); Life(la, 0.2f, 0.35f); Size(la, 0.7f, 1.0f);
+                    Col(la, c, new Color(1f, 0.45f, 0.25f)); { var m = la.main; m.maxParticles = 10; }
+                }
+            var shaft = PS(riser, "Shaft", "KN_Pillar", L(0f, 9f, -2.2f), avatarT.rotation); Render(shaft, ParticleSystemRenderMode.VerticalBillboard); Fudge(shaft, 85f);
+            Bursts(shaft, new[] { 0f }, 1); { var m = shaft.main; m.loop = true; m.maxParticles = 1; m.startSize3D = true; m.startSizeX = 6f; m.startSizeY = 20f; m.startSizeZ = 1f; }
+            Life(shaft, 1000f); Col(shaft, new Color(c.r, c.g, c.b, 0.6f));
+            var win = PS(riser, "Doorway", "KN_Glow", L(0f, 1.8f, 1.0f), avatarT.rotation); Loop(win, 6); Life(win, 0.4f, 0.6f); Size(win, 2.2f, 2.8f); Col(win, new Color(c.r, c.g, c.b, 0.7f));
+            // eruption where it breaks out of the ground
+            var er = PS(g, "Eruption", "Smoke_DissipateFlipbook", P(p) + Up * 0.2f, up, true, true); Fudge(er, 45f);
+            Bursts(er, new[] { 0f, 0.15f }, 18); { var sh = er.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(7f, 5f, 0.1f); }
+            Speed(er, 2f, 6f); Life(er, 1f, 1.8f); Size(er, 1.5f, 3f); Col(er, InkCol, new Color(0.3f, 0.02f, 0.05f, 0.7f)); Sheet(er, 4, 4, false); RandRot(er); Drag(er, 2.5f); Grow(er, C(0, 0.5f, 1, 1.5f));
+            var db = PS(g, "Debris", "GlassShards_Pickbook", P(p) + Up * 0.3f, up, true);   // the shard texture has no alpha: glowing fragments (additive)
+            Bursts(db, new[] { 0f, 0.1f }, 30); Sheet(db, 2, 2, true); { var sh = db.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(7f, 5f, 0.1f); }
+            Speed(db, 4f, 9f); Life(db, 1.2f, 2f); Size(db, 0.2f, 0.6f); Col(db, c, new Color(1f, 0.5f, 0.4f)); Alpha(db, 0f, 0.6f); RandRot(db); Spin(db, -300f, 300f); Gravity(db, 1.5f);
+            var ck = PS(g, "Cracks", "GroundCracks_Radial", P(p) + Up * 0.05f, avatarT.rotation); Render(ck, ParticleSystemRenderMode.HorizontalBillboard);
+            Bursts(ck, new[] { 0f }, 1); { var m = ck.main; m.loop = true; m.maxParticles = 1; } Life(ck, 1000f); Size(ck, 12f); Col(ck, c);
             var fi = PS(g, "Flames", "FireFlipbook", P(p) + Up * 0.6f, up, true); Loop(fi, 45);
             { var sh = fi.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(6.6f, 4.6f, 0.1f); }
             Speed(fi, 1f, 3f); Life(fi, 0.5f, 0.9f); Size(fi, 0.6f, 1.3f); Col(fi, c, Color.Lerp(c, new Color(1f, 0.5f, 0.3f), 0.4f)); Sheet(fi, 4, 2, false); RandRot(fi); { var m = fi.main; m.maxParticles = 120; }
@@ -828,6 +879,25 @@ namespace KemoNeon.EditorTools
             var fog = PS(g, "Fog", "Smoke_DissipateFlipbook", P(new Vector3(0, 0.3f, 0)), Quaternion.LookRotation(Up, Fwd), true, true); Fudge(fog, 60f);
             Loop(fog, 16); Shape(fog, ParticleSystemShapeType.Circle, 10f, 0, null, 0.8f); Speed(fog, 0.2f, 0.6f); Life(fog, 2f, 3f); Size(fog, 3f, 5f);
             Col(fog, new Color(0.3f, 0f, 0.04f, 0.45f), new Color(0.08f, 0f, 0.02f, 0.55f)); Sheet(fog, 4, 4, false); RandRot(fog); Alpha(fog, 0.2f, 0.6f); { var m = fog.main; m.maxParticles = 80; }
+            // the moment of expansion: a black sphere swallows the surroundings, then thins out to reveal the domain
+            var en = MeshPS(g, "Engulf", "KN_BeamTex", "Sphere", P(new Vector3(0, 1f, 0)), avatarT.rotation, new Vector3(28f, 28f, 28f));
+            en.GetComponent<ParticleSystemRenderer>().sharedMaterial = InkMat("KN_BeamTex"); Fudge(en, -50f);
+            Bursts(en, new[] { 0f }, 1); Life(en, 1.1f); Col(en, new Color(0f, 0f, 0f, 1f)); Grow(en, C(0, 0.02f, 0.3f, 1f, 1, 1f));
+            { var co = en.colorOverLifetime; co.enabled = true; var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                  new[] { new GradientAlphaKey(0.95f, 0f), new GradientAlphaKey(0.9f, 0.35f), new GradientAlphaKey(0f, 1f) }); co.color = new ParticleSystem.MinMaxGradient(gr); }
+            var er2 = MeshPS(g, "EngulfRim", "KN_AuraFade", "Sphere", P(new Vector3(0, 1f, 0)), avatarT.rotation, new Vector3(28.5f, 28.5f, 28.5f));
+            Bursts(er2, new[] { 0f }, 1); Life(er2, 0.6f); Col(er2, c); Grow(er2, C(0, 0.02f, 0.5f, 1f, 1, 1f)); Alpha(er2, 0f, 0.3f);
+            // seal on the ground
+            var sg = PS(g, "Seal", "KN_DomainSigil", P(new Vector3(0, 0.05f, 0)), avatarT.rotation); Render(sg, ParticleSystemRenderMode.HorizontalBillboard); Fudge(sg, 65f);
+            Bursts(sg, new[] { 0.05f }, 1); Life(sg, dur); Size(sg, 21f); Col(sg, c); Spin(sg, 6f, 6f); Grow(sg, C(0, 0f, 0.1f, 1f, 1, 1f));
+            var sg2 = PS(g, "SealInner", "KN_DomainSigil", P(new Vector3(0, 0.06f, 0)), avatarT.rotation); Render(sg2, ParticleSystemRenderMode.HorizontalBillboard);
+            sg2.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("KN_DomainSigil", false, true); Fudge(sg2, 64f);
+            Bursts(sg2, new[] { 0.15f }, 1); Life(sg2, dur); Size(sg2, 7f); Col(sg2, Color.Lerp(c, Color.white, 0.25f)); Spin(sg2, -15f, -15f); Grow(sg2, C(0, 0f, 0.1f, 1f, 1, 1f));
+            // dark red ash falling over the whole area
+            var ash = PS(g, "Ash", "KN_Glow", P(new Vector3(0, 9f, 0)), Quaternion.LookRotation(-Up, Fwd), true); Loop(ash, 45); { var m = ash.main; m.maxParticles = 350; m.startDelay = 0.3f; }
+            { var sh = ash.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(22f, 22f, 0.1f); }
+            Speed(ash, 0.8f, 1.8f); Life(ash, 5f, 7f); Size(ash, 0.04f, 0.11f); Col(ash, c, new Color(0.35f, 0.02f, 0.04f)); Alpha(ash, 0.1f, 0.8f);
+            { var nz = ash.noise; nz.enabled = true; nz.strength = 0.4f; nz.frequency = 0.4f; nz.scrollSpeed = 0.2f; }
             var rp = PS(g, "Ripples", "Ring_Shockwave2", P(new Vector3(0, 0.06f, 0)), avatarT.rotation); Render(rp, ParticleSystemRenderMode.HorizontalBillboard);
             Loop(rp, 1.3f); Life(rp, 2.2f); Size(rp, 22f); Col(rp, new Color(c.r * 0.7f, c.g * 0.7f, c.b * 0.7f, 1f)); Grow(rp, C(0, 0.08f, 1, 1f)); Alpha(rp, 0.1f, 0.5f);
             return g;
@@ -1110,7 +1180,9 @@ namespace KemoNeon.EditorTools
                 s.On(DomainField(gt, "Domain_Field", c, dur), 1.55f);
                 var shrine = Shrine(gt, "Domain_Shrine", new Vector3(0f, 0f, -5f), c);
                 s.On(shrine, 1.55f);
-                s.scale[shrine] = C(0f, 0.01f, 1.55f, 0.01f, 1.75f, 0.35f, 2.4f, 1f, s.len, 1f, s.len + 0.4f, 0.01f);
+                s.scale[shrine] = C(0f, 0.01f, 1.54f, 0.01f, 1.56f, 1f, s.len, 1f, s.len + 0.4f, 0.01f);
+                var rise = C(0f, -8f, 1.55f, -8f, 1.75f, -3.5f, 2.05f, -0.6f, 2.35f, 0.15f, 2.55f, 0f);
+                s.extra.Add((shrine.transform.Find("Riser").gameObject, typeof(Transform), "m_LocalPosition.y", rise));
                 s.On(SlashStorm(gt, "Domain_Storm", new Vector3(0f, 1.2f, 0f), c, 7.5f, 70f, 1.5f, 4f, 0.55f), 2.0f, s.len + 0.3f);
                 s.On(SlashStorm(gt, "Domain_Giant", new Vector3(0f, 2.5f, 0f), c, 9f, 9f, 4f, 9f, 0.4f), 2.3f, s.len);
                 s.On(CrossCut(st, "Domain_Final", new Vector3(0f, 1.1f, 2.6f), c, 1.6f), 4.42f);
@@ -1140,6 +1212,27 @@ namespace KemoNeon.EditorTools
                 float len = o.GetComponent<AudioSource>().clip.length;
                 s.On(o, t, Mathf.Min(until > 0f ? until : t + len + 0.05f, s.len + Tail));
             }
+            // ---- voice lines (Mage/Voice/KN_Voice_<key>.mp3, generated with ElevenLabs; 領域展開 is the user's own clip)
+            var voiceRoot = Group(fxRoot.transform, "Voice", P(new Vector3(0, 1.5f, 0.1f)), avatarT.rotation);
+            int voices = 0;
+            void Voice(string key, float t)
+            {
+                var path = $"{Dir}/Voice/KN_Voice_{key}.mp3";
+                if (!File.Exists(path)) return;
+                var imp = (AudioImporter)AssetImporter.GetAtPath(path);
+                imp.forceToMono = true; imp.loadInBackground = false;
+                var st2 = imp.defaultSampleSettings; st2.loadType = AudioClipLoadType.DecompressOnLoad; st2.compressionFormat = AudioCompressionFormat.Vorbis; st2.quality = 0.6f;
+                imp.defaultSampleSettings = st2; imp.SaveAndReimport();
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                var o = new GameObject("Voice_" + key); o.transform.SetParent(voiceRoot.transform, false);
+                var a = o.AddComponent<AudioSource>(); a.clip = clip; a.playOnAwake = true; a.loop = false; a.volume = 1f;
+                a.spatialBlend = 1f; a.dopplerLevel = 0f; a.rolloffMode = AudioRolloffMode.Logarithmic; a.minDistance = 2f; a.maxDistance = 25f;
+                AddSpatial(o);
+                var s = S(key); s.On(o, t, Mathf.Min(t + clip.length + 0.05f, s.len + Tail)); voices++;
+            }
+            Voice("Arcane", 0.15f); Voice("Frost", 0f); Voice("Lightning", 0.35f); Voice("Ray", 0.25f); Voice("Nova", 0.3f); Voice("Thunder", 0.6f); Voice("Boost", 0.2f);
+            Voice("Kai", 0f); Voice("Rensa", 1.0f); Voice("Domain", 0f); Voice("WorldCut", 0f);
+
             const string MA = "SFX_Vefects_Stylized_Magic_Attack_", SL = "SFX_Vefects_Stylized_Slash_", AN = "SFX_Vefects_Anime_Stylized_";
             Snd("Arcane", MA + "Void_Cast", 0.3f); Snd("Arcane", MA + "Void_Projectile", 1.78f); Snd("Arcane", "SFX_Vefects_Flipbook_Explosion_Magic_01", 3.55f);
             Snd("Frost", MA + "Ice_Cast_02", 0.05f); Snd("Frost", MA + "Ice_Projectile", 0.38f); Snd("Frost", MA + "Ice_Hit", 0.85f);
@@ -1166,8 +1259,8 @@ namespace KemoNeon.EditorTools
             }
 
             var groups = fxRoot.GetComponentsInChildren<Transform>(true)
-                .Where(t => t.parent == spell.transform || t.parent == ground.transform || t.parent == fxRoot.transform || t.parent == sfxRoot.transform)
-                .Select(t => t.gameObject).Where(g => g != spell && g != ground && g != sfxRoot).ToList();
+                .Where(t => t.parent == spell.transform || t.parent == ground.transform || t.parent == fxRoot.transform || t.parent == sfxRoot.transform || t.parent == voiceRoot.transform)
+                .Select(t => t.gameObject).Where(g => g != spell && g != ground && g != sfxRoot && g != voiceRoot).ToList();
             foreach (var g in groups) g.SetActive(false);
             groupPath = groups.ToDictionary(g => g, g => Rel(g.transform));
             foreach (var s in Timeline)
@@ -1184,6 +1277,7 @@ namespace KemoNeon.EditorTools
             fx.AddParameter(SpellParam, AnimatorControllerParameterType.Int);
             fx.AddParameter(LocoParam, AnimatorControllerParameterType.Float);
             fx.AddParameter(new AnimatorControllerParameter { name = SfxParam, type = AnimatorControllerParameterType.Bool, defaultBool = true });
+            fx.AddParameter(new AnimatorControllerParameter { name = VoiceParam, type = AnimatorControllerParameterType.Bool, defaultBool = true });
 
             AnimationClip Clip2(string name, Action<AnimationClip> fill) { var c = new AnimationClip { name = name }; fill(c); return Save(c, $"{Dir}/Anim/{name}.anim"); }
             void Tint(AnimationClip c, GameObject g, Color col2, float end)
@@ -1226,6 +1320,7 @@ namespace KemoNeon.EditorTools
                     foreach (var kv in s.scale)
                         foreach (var ax in new[] { "x", "y", "z" })
                             c.SetCurve(groupPath[kv.Key], typeof(Transform), "m_LocalScale." + ax, kv.Value);
+                    foreach (var e in s.extra) c.SetCurve(Rel(e.go.transform), e.type, e.prop, e.curve);
                     foreach (var g in shared) Tint(c, g, s.color, end);
                 });
                 var stt = fsm.AddState("Fx " + s.key, new Vector3(560, 60 * i, 0)); stt.motion = clip; stt.writeDefaultValues = false;
@@ -1246,17 +1341,20 @@ namespace KemoNeon.EditorTools
                 AssetDatabase.AddObjectToAsset(hl.stateMachine, fx); fx.AddLayer(hl);
                 var hs = hl.stateMachine.AddState("Lift", new Vector3(300, 0, 0)); hs.motion = tree; hs.writeDefaultValues = false; hl.stateMachine.defaultState = hs;
             }
-            // sound on/off: the Sfx container is switched by KN_MageSfx (the spell clips only switch its children)
+            // sound / voice on/off: the containers are switched by a saved bool (the spell clips only switch their children)
+            void Switch(string label, string param, GameObject container)
             {
-                var on = Clip2("KN_MageFX_SfxOn", c => c.SetCurve(Rel(sfxRoot.transform), typeof(GameObject), "m_IsActive", AnimationCurve.Constant(0, 1f / 60f, 1f)));
-                var off = Clip2("KN_MageFX_SfxOff", c => c.SetCurve(Rel(sfxRoot.transform), typeof(GameObject), "m_IsActive", AnimationCurve.Constant(0, 1f / 60f, 0f)));
-                var sl = new AnimatorControllerLayer { name = "KN Mage Sfx", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Mage Sfx" } };
+                var on = Clip2($"KN_MageFX_{label}On", c => c.SetCurve(Rel(container.transform), typeof(GameObject), "m_IsActive", AnimationCurve.Constant(0, 1f / 60f, 1f)));
+                var off = Clip2($"KN_MageFX_{label}Off", c => c.SetCurve(Rel(container.transform), typeof(GameObject), "m_IsActive", AnimationCurve.Constant(0, 1f / 60f, 0f)));
+                var sl = new AnimatorControllerLayer { name = "KN Mage " + label, defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Mage " + label } };
                 AssetDatabase.AddObjectToAsset(sl.stateMachine, fx); fx.AddLayer(sl);
                 var sOn = sl.stateMachine.AddState("On", new Vector3(300, 0, 0)); sOn.motion = on; sOn.writeDefaultValues = false; sl.stateMachine.defaultState = sOn;
                 var sOff = sl.stateMachine.AddState("Off", new Vector3(300, 80, 0)); sOff.motion = off; sOff.writeDefaultValues = false;
-                var a1 = sOn.AddTransition(sOff); a1.hasExitTime = false; a1.duration = 0; a1.AddCondition(AnimatorConditionMode.IfNot, 0, SfxParam);
-                var a2 = sOff.AddTransition(sOn); a2.hasExitTime = false; a2.duration = 0; a2.AddCondition(AnimatorConditionMode.If, 0, SfxParam);
+                var a1 = sOn.AddTransition(sOff); a1.hasExitTime = false; a1.duration = 0; a1.AddCondition(AnimatorConditionMode.IfNot, 0, param);
+                var a2 = sOff.AddTransition(sOn); a2.hasExitTime = false; a2.duration = 0; a2.AddCondition(AnimatorConditionMode.If, 0, param);
             }
+            Switch("Sfx", SfxParam, sfxRoot);
+            Switch("Voice", VoiceParam, voiceRoot);
             EditorUtility.SetDirty(fx);
 
             // ---- Action controller: the cast motions (ground or flying by KN_Loco)
@@ -1374,6 +1472,7 @@ namespace KemoNeon.EditorTools
                 new ParameterConfig { nameOrPrefix = LocoParam, syncType = ParameterSyncType.Float, defaultValue = 0, saved = true },
                 new ParameterConfig { nameOrPrefix = SpellParam, syncType = ParameterSyncType.Int, defaultValue = 0, saved = false },
                 new ParameterConfig { nameOrPrefix = SfxParam, syncType = ParameterSyncType.Bool, defaultValue = 1, saved = true },
+                new ParameterConfig { nameOrPrefix = VoiceParam, syncType = ParameterSyncType.Bool, defaultValue = 1, saved = true },
             };
 
             // ---- menu + icons
@@ -1406,11 +1505,12 @@ namespace KemoNeon.EditorTools
             }
 
             Item(root.transform, "効果音", SfxParam, 1, Icon("Sfx", "Ring_Shockwave2", new Rect(0, 0, 1, 1), new Color(0.85f, 0.85f, 0.95f)));
+            Item(root.transform, "ボイス", VoiceParam, 1, Icon("Voice", "Ring_InnerOuterGlow", new Rect(0, 0, 1, 1), new Color(1f, 0.6f, 0.8f)));
 
             SharedPaths = shared.Select(g => (groupPath[g], Timeline.Select(x => x.key).ToList())).ToList();
             AssetDatabase.SaveAssets();
             int systems = fxRoot.GetComponentsInChildren<ParticleSystem>(true).Length;
-            return $"mage: spells={Timeline.Count} effectGroups={groups.Count} particleSystems={systems} sounds={sfxObjs.Count} clips={clips.Count} humanoid={clips.Values.All(c => c.humanMotion)}";
+            return $"mage: spells={Timeline.Count} effectGroups={groups.Count} particleSystems={systems} sounds={sfxObjs.Count} voices={voices} clips={clips.Count} humanoid={clips.Values.All(c => c.humanMotion)}";
         }
 
         // ------------------------------------------------------------------ icons: tinted effect texture on a dark glowing disc
