@@ -44,14 +44,21 @@ namespace KemoNeon.EditorTools
             new Zone { key = "ChestR", label = "胸R", param = "KN_T_ChestR", tags = new[] { "Hand", "Finger", "Head" }, radius = 0.07f, allowSelf = true,
                 face = F("Fcl_EYE_Close_R", 100, "Fcl_MTH_Surprised", 55, "Fcl_BRW_Sorrow", 70, "@blush", 1f) },
             new Zone { key = "Stomach", label = "お腹", param = "KN_T_Stomach", tags = new[] { "Hand", "Finger", "Head" }, radius = 0.1f, allowSelf = true,
-                face = F("Fcl_EYE_Joy", 90, "Fcl_MTH_Joy", 80, "Fcl_BRW_Sorrow", 50, "@blush", 0.7f) },
+                face = F("Fcl_EYE_Joy_L", 90, "Fcl_EYE_Joy_R", 90, "Fcl_MTH_Joy", 80, "Fcl_BRW_Sorrow", 50, "@blush", 0.7f) },
             new Zone { key = "EarL", label = "耳L", param = "KN_T_EarL", tags = new[] { "Hand", "Finger" }, radius = 0.06f, allowSelf = true,
                 face = F("Fcl_EYE_Joy_L", 100, "Fcl_EYE_Close_R", 40, "Fcl_MTH_Fun", 40, "Fcl_BRW_Sorrow", 60, "@blush", 0.9f) },
             new Zone { key = "EarR", label = "耳R", param = "KN_T_EarR", tags = new[] { "Hand", "Finger" }, radius = 0.06f, allowSelf = true,
                 face = F("Fcl_EYE_Joy_R", 100, "Fcl_EYE_Close_L", 40, "Fcl_MTH_Fun", 40, "Fcl_BRW_Sorrow", 60, "@blush", 0.9f) },
             new Zone { key = "Head", label = "なでなで", param = "KN_T_Head", tags = new[] { "Hand", "Finger" }, radius = 0.13f, allowSelf = true,
-                face = F("Fcl_EYE_Joy", 100, "Fcl_MTH_Fun", 70, "Fcl_BRW_Fun", 60, "@blush", 0.8f) },
+                face = F("Fcl_EYE_Joy_L", 100, "Fcl_EYE_Joy_R", 100, "Fcl_MTH_Fun", 70, "Fcl_BRW_Fun", 60, "@blush", 0.8f) },
         };
+
+        /// <summary>Every blendshape a touch reaction writes; the base expression clips must reset these too (write defaults is off).</summary>
+        /// <summary>Reaction data for the face layer built in KemoNeonMenuSetup (priority order).</summary>
+        public static IEnumerable<(string key, string label, string param, Dictionary<string, float> face)> Reactions =>
+            Zones.Select(z => (z.key, z.label, z.param, z.face));
+
+        public static IEnumerable<string> AllShapes => Zones.SelectMany(z => z.face.Keys).Where(k => !k.StartsWith("@")).Distinct();
 
         static T SaveAsset<T>(T obj, string path) where T : Object
         {
@@ -156,18 +163,7 @@ namespace KemoNeon.EditorTools
                 receivers[z.key] = go.transform;
             }
 
-            // ---------------- clips
-            var managed = Zones.SelectMany(z => z.face.Keys).Concat(extraManagedShapes).Where(k => !k.StartsWith("@")).Distinct().ToList();
-            AnimationClip FaceClip(string name, Dictionary<string, float> f)
-            {
-                var c = new AnimationClip { name = name };
-                foreach (var s in managed)
-                    c.SetCurve("Face", typeof(SkinnedMeshRenderer), "blendShape." + s, AnimationCurve.Constant(0, 1f / 60f, f.TryGetValue(s, out var v) ? v : 0f));
-                c.SetCurve("Face", typeof(SkinnedMeshRenderer), "material._Color3rd.a", AnimationCurve.Constant(0, 1f / 60f, (f.TryGetValue("@blush", out var b) ? b : 0f) * 0.55f));
-                return SaveAsset(c, $"{Dir}/Clips/{name}.anim");
-            }
-            var neutral = FaceClip("KN_Touch_Neutral", new Dictionary<string, float>());
-
+            // ---------------- clips (the reaction faces live in the KN Face layer of KN_FX; this controller only switches contacts)
             string RelPath(Transform t) => AnimationUtility.CalculateTransformPath(t, avatar.transform);
             AnimationClip SwitchClip(string name, bool on, bool self)
             {
@@ -215,30 +211,6 @@ namespace KemoNeon.EditorTools
                     }
             }
 
-            // reactions
-            {
-                var sm = NewLayer("KN Touch Reaction");
-                var idle = sm.AddState("Idle", new Vector3(300, 0, 0)); idle.writeDefaultValues = false; idle.motion = null;
-                sm.defaultState = idle;
-                int row = 1;
-                foreach (var z in Zones)
-                {
-                    var tree = new BlendTree { name = "KN Touch " + z.key, blendType = BlendTreeType.Simple1D, blendParameter = z.param, useAutomaticThresholds = false };
-                    AssetDatabase.AddObjectToAsset(tree, ctrl);
-                    tree.AddChild(neutral, 0f);
-                    tree.AddChild(FaceClip("KN_Touch_" + z.key, z.face), 0.45f);
-                    var st = sm.AddState(z.label, new Vector3(300, 60 * row++, 0));
-                    st.motion = tree; st.writeDefaultValues = false;
-                    var tc = st.AddStateMachineBehaviour<VRCAnimatorTrackingControl>();
-                    tc.trackingEyes = VRC_AnimatorTrackingControl.TrackingType.Animation;
-                    var tin = sm.AddAnyStateTransition(st); tin.hasExitTime = false; tin.duration = 0.15f; tin.canTransitionToSelf = false;
-                    tin.AddCondition(AnimatorConditionMode.Greater, 0.05f, z.param);
-                    var tout = st.AddTransition(idle); tout.hasExitTime = false; tout.duration = 0.25f;
-                    tout.AddCondition(AnimatorConditionMode.Less, 0.02f, z.param);
-                }
-                var back = idle.AddStateMachineBehaviour<VRCAnimatorTrackingControl>();
-                back.trackingEyes = VRC_AnimatorTrackingControl.TrackingType.Tracking;
-            }
             EditorUtility.SetDirty(ctrl);
 
             // ---------------- MA

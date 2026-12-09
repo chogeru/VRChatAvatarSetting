@@ -37,7 +37,7 @@ namespace KemoNeon.EditorTools
             // "@blush" = cheek blush strength (0..1) on the face material's colour layer
             new Exp("通常", false, "@blush", 0),
             new Exp("笑顔", true, "Fcl_ALL_Joy", 100, "@blush", 0.45f),
-            new Exp("にっこり", true, "Fcl_EYE_Joy", 70, "Fcl_MTH_Joy", 45, "Fcl_BRW_Fun", 60, "@blush", 0.5f),
+            new Exp("にっこり", true, "Fcl_EYE_Joy_L", 70, "Fcl_EYE_Joy_R", 70, "Fcl_MTH_Joy", 45, "Fcl_BRW_Fun", 60, "@blush", 0.5f),
             new Exp("楽しい", false, "Fcl_ALL_Fun", 100, "@blush", 0.35f),
             new Exp("ウインク", true, "Fcl_EYE_Close_R", 100, "Fcl_MTH_Fun", 70, "Fcl_BRW_Fun", 50, "@blush", 0.35f),
             new Exp("怒り", false, "Fcl_ALL_Angry", 100, "@blush", 0),
@@ -45,7 +45,7 @@ namespace KemoNeon.EditorTools
             new Exp("驚き", false, "Fcl_ALL_Surprised", 100, "@blush", 0),
             new Exp("ジト目", true, "Fcl_EYE_Close", 45, "Fcl_BRW_Angry", 35, "Fcl_MTH_Small", 40, "@blush", 0),
             new Exp("にやり", false, "Fcl_MTH_SkinFung_R", 100, "Fcl_MTH_Fun", 50, "Fcl_EYE_Fun", 40, "Fcl_BRW_Fun", 40, "@blush", 0.2f),
-            new Exp("照れ", true, "Fcl_EYE_Joy", 45, "Fcl_MTH_Small", 45, "Fcl_BRW_Sorrow", 40, "@blush", 1.0f),
+            new Exp("照れ", true, "Fcl_EYE_Joy_L", 45, "Fcl_EYE_Joy_R", 45, "Fcl_MTH_Small", 45, "Fcl_BRW_Sorrow", 40, "@blush", 1.0f),
         };
 
         // line colour: hue radial starts at neon green; default saturation 0.7 reproduces the original green
@@ -58,7 +58,7 @@ namespace KemoNeon.EditorTools
         {
             ("KN_F_Blush", "頬染め", "@blush"),
             ("KN_F_EyeClose", "目を閉じる", "Fcl_EYE_Close"),
-            ("KN_F_EyeJoy", "にっこり目", "Fcl_EYE_Joy"),
+            ("KN_F_EyeJoy", "にっこり目", "Fcl_EYE_Joy_L|Fcl_EYE_Joy_R"),   // the combined Fcl_EYE_Joy is empty on this face
             ("KN_F_Smile", "口角", "Fcl_MTH_Fun"),
             ("KN_F_BrowAngry", "怒り眉", "Fcl_BRW_Angry"),
             ("KN_F_BrowSad", "困り眉", "Fcl_BRW_Sorrow"),
@@ -80,11 +80,34 @@ namespace KemoNeon.EditorTools
             return obj;
         }
 
+        /// <summary>
+        /// Cheek blush = colour layer 3 of the face skin. Animating only ".a" makes Unity write r,g,b = 0 (black smudge),
+        /// so every clip writes the whole colour. The property block hits all face materials; only the skin uses layer 3.
+        /// </summary>
+        public static void SetBlush(AnimationClip clip, Color rgb, float alpha)
+        {
+            foreach (var (ch, v) in new[] { ("r", rgb.r), ("g", rgb.g), ("b", rgb.b), ("a", alpha) })
+                clip.SetCurve("Face", typeof(SkinnedMeshRenderer), "material._Color3rd." + ch, AnimationCurve.Constant(0, 1f / 60f, v));
+        }
+
+        public static Color BlushColor(SkinnedMeshRenderer face)
+        {
+            foreach (var m in face.sharedMaterials)
+                if (m != null && m.HasProperty("_UseMain3rdTex") && m.GetFloat("_UseMain3rdTex") > 0.5f) { var c = m.GetColor("_Color3rd"); c.a = 1f; return c; }
+            return new Color(1f, 0.52f, 0.58f);
+        }
+
         public static string Build(GameObject avatar)
         {
             EnsureDir(Dir + "/Clips");
             var face = avatar.transform.Find("Face").GetComponent<SkinnedMeshRenderer>();
-            var managed = Expressions.SelectMany(e => e.shapes.Keys).Where(k => !k.StartsWith("@")).Distinct().ToList();
+            var blushColor = BlushColor(face);
+            // all shapes any face layer writes (presets, custom sliders, touch reactions): the neutral clip resets every one of them,
+            // otherwise a shape only some layer uses would stay stuck after that layer stops writing it (write defaults off)
+            var managed = Expressions.SelectMany(e => e.shapes.Keys)
+                .Concat(FaceSliders.SelectMany(f => f.shape.Split('|')))
+                .Concat(KemoNeonTouchSetup.AllShapes)
+                .Where(k => !k.StartsWith("@")).Distinct().ToList();
 
             // ---------------- expression clips
             var clips = new List<AnimationClip>();
@@ -98,7 +121,7 @@ namespace KemoNeon.EditorTools
                     clip.SetCurve("Face", typeof(SkinnedMeshRenderer), "blendShape." + s, AnimationCurve.Constant(0, 1f / 60f, v));
                 }
                 float blush = e.shapes.TryGetValue("@blush", out var bv) ? bv : 0f;
-                clip.SetCurve("Face", typeof(SkinnedMeshRenderer), "material._Color3rd.a", AnimationCurve.Constant(0, 1f / 60f, blush * 0.55f));
+                SetBlush(clip, blushColor, blush * 0.55f);
                 clips.Add(SaveAsset(clip, $"{Dir}/Clips/KN_Exp_{i:00}.anim"));
             }
 
@@ -163,80 +186,111 @@ namespace KemoNeon.EditorTools
                 return tc;
             }
 
-            // --- gesture expression layer (VRChat hand gestures; right hand has priority, then left hand)
-            //     VRChat gesture ids: 1 Fist, 2 HandOpen, 3 FingerPoint, 4 Victory, 5 RockNRoll, 6 HandGun, 7 ThumbsUp
-            var gestureToExp = new Dictionary<int, int> { { 1, 8 }, { 2, 7 }, { 3, 9 }, { 4, 1 }, { 5, 3 }, { 6, 4 }, { 7, 2 } };
-            var gLayer = new AnimatorControllerLayer { name = "KN Gesture Expression", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Gesture Expression" } };
-            AssetDatabase.AddObjectToAsset(gLayer.stateMachine, ctrl);
-            ctrl.AddLayer(gLayer);
-            var gsm = gLayer.stateMachine;
-            var gNeutral = gsm.AddState("Neutral", new Vector3(300, 0, 0));
-            gNeutral.motion = clips[0]; gNeutral.writeDefaultValues = false; Track(gNeutral, false);
-            gsm.defaultState = gNeutral;
+            // --- ONE face layer for everything that drives the face.  With write-defaults off, a layer whose current state has no
+            //     motion keeps holding its last values, so separate "override" layers would freeze the face after they turn off.
+            //     Priority: touch reaction > custom face > menu expression > hand gesture > neutral (conditions are mutually exclusive).
+            var touches = KemoNeonTouchSetup.Reactions.ToList();
+            foreach (var z in touches) ctrl.AddParameter(z.param, AnimatorControllerParameterType.Float);
+            var fLayer = new AnimatorControllerLayer { name = "KN Face", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Face" } };
+            AssetDatabase.AddObjectToAsset(fLayer.stateMachine, ctrl);
+            ctrl.AddLayer(fLayer);
+            var fsm = fLayer.stateMachine;
+            const float TouchOn = 0.05f;
+
+            AnimatorStateTransition AnyT(AnimatorState to, float dur)
             {
-                var t = gsm.AddAnyStateTransition(gNeutral); t.hasExitTime = false; t.duration = 0.1f; t.canTransitionToSelf = false;
-                t.AddCondition(AnimatorConditionMode.IfNot, 0, "KN_GestureFace");
-                var t2 = gsm.AddAnyStateTransition(gNeutral); t2.hasExitTime = false; t2.duration = 0.1f; t2.canTransitionToSelf = false;
-                t2.AddCondition(AnimatorConditionMode.If, 0, "KN_GestureFace");
-                t2.AddCondition(AnimatorConditionMode.Equals, 0, "GestureRight");
-                t2.AddCondition(AnimatorConditionMode.Equals, 0, "GestureLeft");
+                var t = fsm.AddAnyStateTransition(to); t.hasExitTime = false; t.duration = dur; t.canTransitionToSelf = false;
+                return t;
             }
-            int row = 1;
-            foreach (var kv in gestureToExp)
+            void NoTouch(AnimatorStateTransition t, int upTo)
             {
-                var e = Expressions[kv.Value];
-                var st = gsm.AddState("G" + kv.Key + " " + e.name, new Vector3(300, 60 * row++, 0));
-                st.motion = clips[kv.Value]; st.writeDefaultValues = false; Track(st, e.eyesAnimated);
-                var tr = gsm.AddAnyStateTransition(st); tr.hasExitTime = false; tr.duration = 0.1f; tr.canTransitionToSelf = false;
-                tr.AddCondition(AnimatorConditionMode.If, 0, "KN_GestureFace");
-                tr.AddCondition(AnimatorConditionMode.Equals, kv.Key, "GestureRight");
-                var tl = gsm.AddAnyStateTransition(st); tl.hasExitTime = false; tl.duration = 0.1f; tl.canTransitionToSelf = false;
-                tl.AddCondition(AnimatorConditionMode.If, 0, "KN_GestureFace");
-                tl.AddCondition(AnimatorConditionMode.Equals, 0, "GestureRight");
-                tl.AddCondition(AnimatorConditionMode.Equals, kv.Key, "GestureLeft");
+                for (int i = 0; i < upTo; i++) t.AddCondition(AnimatorConditionMode.Less, TouchOn, touches[i].param);
+            }
+            void Base(AnimatorStateTransition t, bool custom, int expression)
+            {
+                NoTouch(t, touches.Count);
+                t.AddCondition(custom ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0, "KN_FaceCustom");
+                if (!custom) t.AddCondition(AnimatorConditionMode.Equals, expression, "KN_Expression");
             }
 
-            // --- menu expression layer (overrides gestures while a menu expression is selected)
-            var expLayer = new AnimatorControllerLayer { name = "KN Expression", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Expression" } };
-            AssetDatabase.AddObjectToAsset(expLayer.stateMachine, ctrl);
-            ctrl.AddLayer(expLayer);
-            var sm = expLayer.stateMachine;
-            for (int i = 0; i < Expressions.Length; i++)
+            // neutral
+            var neutral = fsm.AddState("Neutral", new Vector3(300, 0, 0));
+            neutral.motion = clips[0]; neutral.writeDefaultValues = false; Track(neutral, false);
+            fsm.defaultState = neutral;
+
+            // 1) touch reactions (proximity blends neutral -> reaction)
+            for (int i = 0; i < touches.Count; i++)
             {
-                var st = sm.AddState(i == 0 ? "Off (gesture)" : Expressions[i].name, new Vector3(300, 60 * i, 0));
-                st.writeDefaultValues = false;
-                if (i == 0) st.motion = null;          // writes nothing -> the gesture layer shows through
-                else { st.motion = clips[i]; Track(st, Expressions[i].eyesAnimated); }
-                var t = sm.AddAnyStateTransition(st);
-                t.hasExitTime = false; t.duration = 0.12f; t.canTransitionToSelf = false;
-                t.AddCondition(AnimatorConditionMode.Equals, i, "KN_Expression");
-                if (i == 0) sm.defaultState = st;
+                var z = touches[i];
+                var react = new AnimationClip { name = "KN_Touch_" + z.key };
+                foreach (var sname in managed)
+                    react.SetCurve("Face", typeof(SkinnedMeshRenderer), "blendShape." + sname, AnimationCurve.Constant(0, 1f / 60f, z.face.TryGetValue(sname, out var tv) ? tv : 0f));
+                SetBlush(react, blushColor, (z.face.TryGetValue("@blush", out var touchBlush) ? touchBlush : 0f) * 0.55f);
+                SaveAsset(react, $"{Dir}/Clips/KN_Touch_{z.key}.anim");
+                var tree = new BlendTree { name = "KN Touch " + z.key, blendType = BlendTreeType.Simple1D, blendParameter = z.param, useAutomaticThresholds = false };
+                AssetDatabase.AddObjectToAsset(tree, ctrl);
+                tree.AddChild(clips[0], 0f); tree.AddChild(react, 0.45f);
+                var st = fsm.AddState("Touch " + z.label, new Vector3(650, 60 * i, 0));
+                st.motion = tree; st.writeDefaultValues = false; Track(st, true);
+                var t = AnyT(st, 0.15f);
+                NoTouch(t, i);
+                t.AddCondition(AnimatorConditionMode.Greater, TouchOn, z.param);
             }
 
-            // --- custom face layer: while KN_FaceCustom is on, neutral face + radial sliders (direct blend tree, additive weights)
+            // 2) custom face: neutral + radial sliders (direct blend tree = weighted SUM, so every child writes every channel it touches)
             {
-                var cLayer = new AnimatorControllerLayer { name = "KN Custom Face", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Custom Face" } };
-                AssetDatabase.AddObjectToAsset(cLayer.stateMachine, ctrl);
-                ctrl.AddLayer(cLayer);
-                var csm = cLayer.stateMachine;
-                var off = csm.AddState("Off", new Vector3(300, 0, 0)); off.writeDefaultValues = false; off.motion = null;
-                csm.defaultState = off;
                 var direct = new BlendTree { name = "KN Custom Face", blendType = BlendTreeType.Direct };
                 AssetDatabase.AddObjectToAsset(direct, ctrl);
                 var children = new List<ChildMotion> { new ChildMotion { motion = clips[0], directBlendParameter = "KN_One", timeScale = 1f } };
                 foreach (var f in FaceSliders)
                 {
                     var clip = new AnimationClip { name = "KN_Face_" + f.param };
-                    if (f.shape == "@blush") clip.SetCurve("Face", typeof(SkinnedMeshRenderer), "material._Color3rd.a", AnimationCurve.Constant(0, 1f / 60f, 0.55f));
-                    else clip.SetCurve("Face", typeof(SkinnedMeshRenderer), "blendShape." + f.shape, AnimationCurve.Constant(0, 1f / 60f, 100f));
+                    // the base clip carries the blush colour; children add 0 to r,g,b (otherwise their default colour gets summed in)
+                    // a property missing from a child is summed in with an undefined "default", so each child writes every channel
+                    SetBlush(clip, Color.black, f.shape == "@blush" ? 0.55f : 0f);
+                    var own = f.shape.Split('|');
+                    foreach (var shp in managed)
+                        clip.SetCurve("Face", typeof(SkinnedMeshRenderer), "blendShape." + shp, AnimationCurve.Constant(0, 1f / 60f, own.Contains(shp) ? 100f : 0f));
                     children.Add(new ChildMotion { motion = SaveAsset(clip, $"{Dir}/Clips/KN_Face_{f.param}.anim"), directBlendParameter = f.param, timeScale = 1f });
                 }
                 direct.children = children.ToArray();
-                var on = csm.AddState("Custom", new Vector3(300, 60, 0)); on.writeDefaultValues = false; on.motion = direct; Track(on, true);
-                var tOn = off.AddTransition(on); tOn.hasExitTime = false; tOn.duration = 0.12f; tOn.AddCondition(AnimatorConditionMode.If, 0, "KN_FaceCustom");
-                var tOff = on.AddTransition(off); tOff.hasExitTime = false; tOff.duration = 0.12f; tOff.AddCondition(AnimatorConditionMode.IfNot, 0, "KN_FaceCustom");
-                // leaving custom: hand eye tracking back (the Off state writes nothing, lower layers take over)
-                Track(off, false);
+                var st = fsm.AddState("Custom", new Vector3(650, 60 * touches.Count, 0));
+                st.motion = direct; st.writeDefaultValues = false; Track(st, true);
+                Base(AnyT(st, 0.12f), true, 0);
+            }
+
+            // 3) menu expressions
+            for (int i = 1; i < Expressions.Length; i++)
+            {
+                var st = fsm.AddState("Menu " + Expressions[i].name, new Vector3(1000, 60 * i, 0));
+                st.motion = clips[i]; st.writeDefaultValues = false; Track(st, Expressions[i].eyesAnimated);
+                Base(AnyT(st, 0.12f), false, i);
+            }
+
+            // 4) hand gestures (right hand first, then left).  VRChat ids: 1 Fist, 2 HandOpen, 3 FingerPoint, 4 Victory, 5 RockNRoll, 6 HandGun, 7 ThumbsUp
+            var gestureToExp = new Dictionary<int, int> { { 1, 8 }, { 2, 7 }, { 3, 9 }, { 4, 1 }, { 5, 3 }, { 6, 4 }, { 7, 2 } };
+            int row = 0;
+            foreach (var kv in gestureToExp)
+            {
+                var e = Expressions[kv.Value];
+                var st = fsm.AddState("Gesture" + kv.Key + " " + e.name, new Vector3(1350, 60 * row++, 0));
+                st.motion = clips[kv.Value]; st.writeDefaultValues = false; Track(st, e.eyesAnimated);
+                var tr = AnyT(st, 0.1f); Base(tr, false, 0);
+                tr.AddCondition(AnimatorConditionMode.If, 0, "KN_GestureFace");
+                tr.AddCondition(AnimatorConditionMode.Equals, kv.Key, "GestureRight");
+                var tl = AnyT(st, 0.1f); Base(tl, false, 0);
+                tl.AddCondition(AnimatorConditionMode.If, 0, "KN_GestureFace");
+                tl.AddCondition(AnimatorConditionMode.Equals, 0, "GestureRight");
+                tl.AddCondition(AnimatorConditionMode.Equals, kv.Key, "GestureLeft");
+            }
+
+            // 5) back to neutral
+            {
+                var t1 = AnyT(neutral, 0.12f); Base(t1, false, 0);
+                t1.AddCondition(AnimatorConditionMode.IfNot, 0, "KN_GestureFace");
+                var t2 = AnyT(neutral, 0.12f); Base(t2, false, 0);
+                t2.AddCondition(AnimatorConditionMode.Equals, 0, "GestureRight");
+                t2.AddCondition(AnimatorConditionMode.Equals, 0, "GestureLeft");
             }
 
             // --- neon effect layer: 0 steady, 1 slow pulse, 2 AudioLink, 3 gaming (rainbow, see line colour layer) (falls back to steady when the world has no AudioLink)
