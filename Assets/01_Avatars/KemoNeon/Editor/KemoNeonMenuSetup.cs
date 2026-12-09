@@ -535,10 +535,11 @@ namespace KemoNeon.EditorTools
             var touch = KemoNeonTouchSetup.Build(avatar, root.transform, managed);
             // manga marks (from the Helltaker faces), then lights + invisible (built last so 透明化 also covers KN_MangaFX)
             var manga = KemoNeonMangaFx.Build(avatar, root.transform);
+            var mage = KemoNeonMageSetup.Build(avatar, root.transform);
             var extra = KemoNeonExtraGimmicks.Build(avatar, root.transform);
 
             AssetDatabase.SaveAssets();
-            return touch + " | " + manga + " | " + extra + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
+            return touch + " | " + manga + " | " + mage + " | " + extra + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
         }
     }
 }
