@@ -3,12 +3,6 @@
     "com.vrchat.core.vpm-resolver": {
       "version": "0.1.29"
     },
-    "dev.vrlabs.av3manager": {
-      "version": "2.1.2"
-    },
-    "jp.lilxyzw.liltoon": {
-      "version": "2.3.3"
-    },
     "com.vrcfury.vrcfury": {
       "version": "1.1345.0"
     },
@@ -24,35 +18,28 @@
     "ooo.beko.vrc-heart-rate": {
       "version": "1.0.5"
     },
-    "com.vrchat.base": {
-      "version": "3.10.4"
-    },
-    "com.vrchat.avatars": {
-      "version": "3.10.4"
-    },
     "com.anatawa12.avatar-optimizer": {
       "version": "1.9.16"
+    },
+    "dev.limitex.avatar-compressor": {
+      "version": "0.9.0"
+    },
+    "dev.vrlabs.av3manager": {
+      "version": "2.1.2"
+    },
+    "jp.lilxyzw.liltoon": {
+      "version": "2.3.3"
     },
     "jp.lilxyzw.avatar-utils": {
       "version": "2.1.2"
     },
-    "dev.limitex.avatar-compressor": {
-      "version": "0.9.0"
+    "vrchat.blackstartx.gesture-manager": {
+      "version": "3.9.9"
     }
   },
   "locked": {
     "com.vrchat.core.vpm-resolver": {
       "version": "0.1.29",
-      "dependencies": {}
-    },
-    "dev.vrlabs.av3manager": {
-      "version": "2.1.2",
-      "dependencies": {
-        "com.vrchat.avatars": "3.2 - 3.10"
-      }
-    },
-    "jp.lilxyzw.liltoon": {
-      "version": "2.3.3",
       "dependencies": {}
     },
     "com.vrcfury.vrcfury": {
@@ -88,16 +75,6 @@
         "nadena.dev.modular-avatar": ">=1.10.0"
       }
     },
-    "com.vrchat.base": {
-      "version": "3.10.4",
-      "dependencies": {}
-    },
-    "com.vrchat.avatars": {
-      "version": "3.10.4",
-      "dependencies": {
-        "com.vrchat.base": "3.10.4"
-      }
-    },
     "com.anatawa12.avatar-optimizer": {
       "version": "1.9.16",
       "dependencies": {
@@ -105,16 +82,42 @@
         "com.vrchat.avatars": ">=3.7.0 <3.11.0"
       }
     },
-    "jp.lilxyzw.avatar-utils": {
-      "version": "2.1.2",
-      "dependencies": {}
-    },
     "dev.limitex.avatar-compressor": {
       "version": "0.9.0",
       "dependencies": {
         "com.vrchat.avatars": ">=3.10.0",
         "com.vrchat.base": ">=3.10.0",
         "nadena.dev.ndmf": ">=1.10.0"
+      }
+    },
+    "dev.vrlabs.av3manager": {
+      "version": "2.1.2",
+      "dependencies": {
+        "com.vrchat.avatars": "3.2 - 3.10"
+      }
+    },
+    "com.vrchat.avatars": {
+      "version": "3.10.4",
+      "dependencies": {
+        "com.vrchat.base": "3.10.4"
+      }
+    },
+    "com.vrchat.base": {
+      "version": "3.10.4",
+      "dependencies": {}
+    },
+    "jp.lilxyzw.liltoon": {
+      "version": "2.3.3",
+      "dependencies": {}
+    },
+    "jp.lilxyzw.avatar-utils": {
+      "version": "2.1.2",
+      "dependencies": {}
+    },
+    "vrchat.blackstartx.gesture-manager": {
+      "version": "3.9.9",
+      "dependencies": {
+        "com.vrchat.avatars": ">=3.10.4 < 3.11.X"
       }
     }
   }
