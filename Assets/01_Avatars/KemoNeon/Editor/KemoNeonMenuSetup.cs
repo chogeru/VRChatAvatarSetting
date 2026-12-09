@@ -70,6 +70,14 @@ namespace KemoNeon.EditorTools
             new Exp("キリッ", "Fcl_EYE_Angry", 40, "Fcl_BRW_Angry", 45, "Fcl_MTH_Small", 20, "@blush", 0),
         };
 
+        // faces while casting (KN_Mage): a focused face for the magic spells, a cold, menacing grin for 伏魔御厨子
+        static readonly (Exp face, int from, int to)[] SpellFaces =
+        {
+            (new Exp("詠唱", "Fcl_EYE_Angry", 30, "Fcl_BRW_Angry", 55, "Fcl_MTH_Small", 35, "Fcl_MTH_Close", 40, "@blush", 0), 1, KemoNeonMageSetup.FirstSukunaSpell - 1),
+            (new Exp("冷笑", "Fcl_EYE_Angry", 75, "Fcl_EYE_Close_L", 22, "Fcl_EYE_Close_R", 22, "Fcl_BRW_Angry", 100,
+                     "Fcl_MTH_Fun", 40, "Fcl_MTH_I", 60, "Fcl_MTH_SkinFung", 100, "@blush", 0), KemoNeonMageSetup.FirstSukunaSpell, 99),
+        };
+
         // line colour: hue radial starts at neon green; default saturation 0.7 reproduces the original green
         const float HueStart = 0.333f;
         const int HueSteps = 12;
@@ -150,6 +158,7 @@ namespace KemoNeon.EditorTools
             var managed = Expressions.SelectMany(e => e.shapes.Keys)
                 .Concat(FaceSliders.SelectMany(f => f.shape.Split('|')))
                 .Concat(KemoNeonTouchSetup.AllShapes)
+                .Concat(SpellFaces.SelectMany(f => f.face.shapes.Keys))
                 .Where(k => !k.StartsWith("@")).Distinct().ToList();
             if (managed.Contains(BlinkShape))
                 throw new System.InvalidOperationException(BlinkShape + " is the blink shape; animating it in FX stops blinking. Use Fcl_EYE_Close_L/_R.");
@@ -227,6 +236,7 @@ namespace KemoNeon.EditorTools
             ctrl.AddParameter("KN_PulseDim", AnimatorControllerParameterType.Float);   // animated by the Pulse clip (local, not synced)
             ctrl.AddParameter("GestureLeft", AnimatorControllerParameterType.Int);   // VRChat built-in
             ctrl.AddParameter("GestureRight", AnimatorControllerParameterType.Int);  // VRChat built-in
+            ctrl.AddParameter(KemoNeonMageSetup.SpellParam, AnimatorControllerParameterType.Int);
 
             VRCAnimatorTrackingControl Track(AnimatorState st, bool eyesAnimated)
             {
@@ -237,7 +247,7 @@ namespace KemoNeon.EditorTools
 
             // --- ONE face layer for everything that drives the face.  With write-defaults off, a layer whose current state has no
             //     motion keeps holding its last values, so separate "override" layers would freeze the face after they turn off.
-            //     Priority: touch reaction > custom face > menu expression > hand gesture > neutral (conditions are mutually exclusive).
+            //     Priority: touch reaction > casting face > custom face > menu expression > hand gesture > neutral (conditions are mutually exclusive).
             var touches = KemoNeonTouchSetup.Reactions.ToList();
             foreach (var z in touches) ctrl.AddParameter(z.param, AnimatorControllerParameterType.Float);
             var fLayer = new AnimatorControllerLayer { name = "KN Face", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Face" } };
@@ -258,6 +268,7 @@ namespace KemoNeon.EditorTools
             void Base(AnimatorStateTransition t, bool custom, int expression)
             {
                 NoTouch(t, touches.Count);
+                t.AddCondition(AnimatorConditionMode.Less, 1, KemoNeonMageSetup.SpellParam);
                 t.AddCondition(custom ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0, "KN_FaceCustom");
                 if (!custom) t.AddCondition(AnimatorConditionMode.Equals, expression, "KN_Expression");
             }
@@ -284,6 +295,23 @@ namespace KemoNeon.EditorTools
                 var t = AnyT(st, 0.15f);
                 NoTouch(t, i);
                 t.AddCondition(AnimatorConditionMode.Greater, TouchOn, z.param);
+            }
+
+            // 1b) casting faces (while a spell plays)
+            for (int i = 0; i < SpellFaces.Length; i++)
+            {
+                var (e, from, to) = SpellFaces[i];
+                var clip = new AnimationClip { name = "KN_Spell_" + e.name };
+                foreach (var sname in managed)
+                    clip.SetCurve("Face", typeof(SkinnedMeshRenderer), "blendShape." + sname, AnimationCurve.Constant(0, 1f / 60f, e.shapes.TryGetValue(sname, out var sv) ? sv : 0f));
+                SetBlush(clip, blushColor, 0f);
+                SaveAsset(clip, $"{Dir}/Clips/KN_Spell_{i}.anim");
+                var st = fsm.AddState("Spell " + e.name, new Vector3(650, -80 - 60 * i, 0));
+                st.motion = clip; st.writeDefaultValues = false; Track(st, true);
+                var t = AnyT(st, 0.2f);
+                NoTouch(t, touches.Count);
+                t.AddCondition(AnimatorConditionMode.Greater, from - 1, KemoNeonMageSetup.SpellParam);
+                t.AddCondition(AnimatorConditionMode.Less, to + 1, KemoNeonMageSetup.SpellParam);
             }
 
             // 2) custom face: neutral + radial sliders (direct blend tree = weighted SUM, so every child writes every channel it touches)
@@ -449,6 +477,7 @@ namespace KemoNeon.EditorTools
             var top = root.AddComponent<ModularAvatarMenuItem>();
             top.Control = new VRCExpressionsMenu.Control { name = "ケモねおん", type = VRCExpressionsMenu.Control.ControlType.SubMenu };
             top.MenuSource = SubmenuSource.Children;
+            top.label = "ケモねおん";   // MA otherwise labels the menu with the object name
 
             // expressions submenu
             // face icons rendered from the avatar itself (one per expression), so the menu shows what each one looks like
@@ -540,10 +569,11 @@ namespace KemoNeon.EditorTools
             var manga = KemoNeonMangaFx.Build(avatar, root.transform);
             var mage = KemoNeonMageSetup.Build(avatar, root.transform);
             var neonArt = KemoNeonNeonArt.Build(avatar, root.transform);
+            var sign = KemoNeonStatusSign.Build(avatar, root.transform);
             var extra = KemoNeonExtraGimmicks.Build(avatar, root.transform);
 
             AssetDatabase.SaveAssets();
-            return touch + " | " + manga + " | " + mage + " | " + neonArt + " | " + extra + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
+            return touch + " | " + manga + " | " + mage + " | " + neonArt + " | " + sign + " | " + extra + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
         }
     }
 }

@@ -28,17 +28,44 @@ namespace KemoNeon.EditorTools
         public const string AfterParam = "KN_Afterimage", DrawParam = "KN_Draw", MirrorParam = "KN_DrawMirror", ClearParam = "KN_DrawClear";
         static readonly Color DefaultNeon = Color.HSVToRGB(0.333f, 0.7f, 1f);
 
-        /// <summary>Particle systems whose start colour follows the neon line colour.</summary>
-        public static readonly string[] ColorTargets = { Root + "/Afterimage", Root + "/PenRoot/Pen", Root + "/Mirror/MirrorPen/Pen" };
+        public const string EyeGlowParam = "KN_EyeGlow";
+        /// <summary>Iris emission strength over the neon colour (the emission map already darkens most of the iris).</summary>
+        const float EyeGain = 2.6f;
+
+        /// <summary>
+        /// Everything that follows the neon line colour: path, component, colour property prefix, gain.
+        /// The colour clips of KemoNeonMenuSetup write these, so they change together with the neon lines.
+        /// </summary>
+        public static readonly (string path, System.Type type, string prop, float gain)[] ColorTargets = new (string, System.Type, string, float)[]
+        {
+            (Root + "/Afterimage", typeof(ParticleSystem), "InitialModule.startColor.maxColor", 1f),
+            (Root + "/PenRoot/Pen", typeof(ParticleSystem), "InitialModule.startColor.maxColor", 1f),
+            (Root + "/Mirror/MirrorPen/Pen", typeof(ParticleSystem), "InitialModule.startColor.maxColor", 1f),
+            ("Face", typeof(SkinnedMeshRenderer), "material._EmissionColor", EyeGain),   // iris glow (only the iris material has emission on)
+        }.Concat(KemoNeonWeapons.ColorTargets).Concat(KemoNeonStatusSign.ColorTargets).ToArray();
 
         public static void AddColorCurves(AnimationClip clip, AnimationCurve r, AnimationCurve g, AnimationCurve b, float len)
         {
-            foreach (var p in ColorTargets)
+            AnimationCurve Gain(AnimationCurve c, float k) => k == 1f ? c : new AnimationCurve(c.keys.Select(x => { x.value *= k; x.inTangent *= k; x.outTangent *= k; return x; }).ToArray());
+            foreach (var (p, type, prop, gain) in ColorTargets)
             {
-                clip.SetCurve(p, typeof(ParticleSystem), "InitialModule.startColor.maxColor.r", r);
-                clip.SetCurve(p, typeof(ParticleSystem), "InitialModule.startColor.maxColor.g", g);
-                clip.SetCurve(p, typeof(ParticleSystem), "InitialModule.startColor.maxColor.b", b);
-                clip.SetCurve(p, typeof(ParticleSystem), "InitialModule.startColor.maxColor.a", AnimationCurve.Constant(0, len, 1f));
+                clip.SetCurve(p, type, prop + ".r", Gain(r, gain));
+                clip.SetCurve(p, type, prop + ".g", Gain(g, gain));
+                clip.SetCurve(p, type, prop + ".b", Gain(b, gain));
+                clip.SetCurve(p, type, prop + ".a", AnimationCurve.Constant(0, len, 1f));
+            }
+        }
+
+        /// <summary>The iris material gets emission (blend 0 = off); the eye glow layer animates _EmissionBlend.</summary>
+        static void PrepareIris(SkinnedMeshRenderer face)
+        {
+            foreach (var m in face.sharedMaterials)
+            {
+                if (m == null || !m.name.Contains("EyeIris") || !m.HasProperty("_UseEmission")) continue;
+                // normal blend (replaces the iris colour where the emission map is bright), not tinted by the iris colour
+                m.SetFloat("_UseEmission", 1f); m.SetFloat("_EmissionBlend", 0f); m.SetFloat("_EmissionBlendMode", 0f); m.SetFloat("_EmissionMainStrength", 0f);
+                var c = DefaultNeon * EyeGain; c.a = 1f; m.SetColor("_EmissionColor", c);
+                EditorUtility.SetDirty(m);
             }
         }
 
@@ -222,6 +249,18 @@ namespace KemoNeon.EditorTools
                 T(off, on).AddCondition(AnimatorConditionMode.If, 0, DrawParam);
                 T(on, off).AddCondition(AnimatorConditionMode.IfNot, 0, DrawParam);
             }
+            // eye glow: menu toggle, or automatically while casting
+            {
+                fx.AddParameter(EyeGlowParam, AnimatorControllerParameterType.Bool);
+                PrepareIris(avatar.transform.Find("Face").GetComponent<SkinnedMeshRenderer>());
+                AnimationClip Blend(string name, float v) => Clip(name, c => c.SetCurve("Face", typeof(SkinnedMeshRenderer), "material._EmissionBlend", AnimationCurve.Constant(0, F, v)));
+                var sm = Layer("KN Eye Glow").stateMachine;
+                var off = State(sm, "Off", Blend("KN_EyeGlow_Off", 0f), 0); sm.defaultState = off;
+                var on = State(sm, "On", Blend("KN_EyeGlow_On", 1f), 1);
+                { var t = T(off, on); t.duration = 0.15f; t.AddCondition(AnimatorConditionMode.If, 0, EyeGlowParam); }
+                { var t = T(off, on); t.duration = 0.15f; t.AddCondition(AnimatorConditionMode.Greater, 0, KemoNeonMageSetup.SpellParam); }
+                { var t = T(on, off); t.duration = 0.3f; t.AddCondition(AnimatorConditionMode.IfNot, 0, EyeGlowParam); t.AddCondition(AnimatorConditionMode.Less, 1, KemoNeonMageSetup.SpellParam); }
+            }
             EditorUtility.SetDirty(fx);
 
             // ---- MA
@@ -234,6 +273,7 @@ namespace KemoNeon.EditorTools
                 new ParameterConfig { nameOrPrefix = DrawParam, syncType = ParameterSyncType.Bool, defaultValue = 0, saved = false },
                 new ParameterConfig { nameOrPrefix = MirrorParam, syncType = ParameterSyncType.Bool, defaultValue = 0, saved = true },
                 new ParameterConfig { nameOrPrefix = ClearParam, syncType = ParameterSyncType.Bool, defaultValue = 0, saved = false },
+                new ParameterConfig { nameOrPrefix = EyeGlowParam, syncType = ParameterSyncType.Bool, defaultValue = 0, saved = true },
             };
 
             // ---- menu: inside ネオン演出
@@ -252,6 +292,7 @@ namespace KemoNeon.EditorTools
             Item(drawMenu.transform, "落書きモード (右手人差し指)", VRCExpressionsMenu.Control.ControlType.Toggle, DrawParam, 1);
             Item(drawMenu.transform, "左右対称", VRCExpressionsMenu.Control.ControlType.Toggle, MirrorParam, 1);
             Item(drawMenu.transform, "全部消す", VRCExpressionsMenu.Control.ControlType.Button, ClearParam, 1);
+            Item(neonMenu, "目の発光", VRCExpressionsMenu.Control.ControlType.Toggle, EyeGlowParam, 1);
 
             AssetDatabase.SaveAssets();
             return $"neonArt: afterimage on {body.name}, pen tip {tipPos - avatar.transform.position}";

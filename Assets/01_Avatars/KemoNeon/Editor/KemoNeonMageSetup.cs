@@ -33,6 +33,8 @@ namespace KemoNeon.EditorTools
         const string SfxSrc = "D:/UnityGithub/UnityFCAW/UnityFC/Assets/ThirdParty/Audio/Vefects/Stylized Sound Effects Bundle/";
         public const string LocoParam = "KN_Loco", SpellParam = "KN_Mage", SfxParam = "KN_MageSfx", VoiceParam = "KN_MageVoice";
         public const float LocoGround = 0.5f, LocoFly = 1f;
+        /// <summary>KN_Mage values: 1..7 magic, 8..11 伏魔御厨子 (order of Timeline).</summary>
+        public const int FirstSukunaSpell = 8;
         // blend thresholds: <=0.2 default, 0.3..0.7 ground, >=0.8 floating (a synced 0.5 arrives as ~0.496/0.504)
         // release points of the flying motions sit ~0.23 m above the ground ones (hips are 0.17 higher, arms lift a bit more)
         const float FlyLift = 0.23f;
@@ -1533,11 +1535,12 @@ namespace KemoNeon.EditorTools
 
             Item(root.transform, "効果音", SfxParam, 1, Icon("Sfx", "Ring_Shockwave2", new Rect(0, 0, 1, 1), new Color(0.85f, 0.85f, 0.95f)));
             Item(root.transform, "ボイス", VoiceParam, 1, Icon("Voice", "Ring_InnerOuterGlow", new Rect(0, 0, 1, 1), new Color(1f, 0.6f, 0.8f)));
+            var weapons = KemoNeonWeapons.Build(avatar, root.transform);
 
             SharedPaths = shared.Select(g => (groupPath[g], Timeline.Select(x => x.key).ToList())).ToList();
             AssetDatabase.SaveAssets();
             int systems = fxRoot.GetComponentsInChildren<ParticleSystem>(true).Length;
-            return $"mage: spells={Timeline.Count} effectGroups={groups.Count} particleSystems={systems} sounds={sfxObjs.Count} voices={voices} clips={clips.Count} humanoid={clips.Values.All(c => c.humanMotion)}";
+            return $"mage: spells={Timeline.Count} effectGroups={groups.Count} particleSystems={systems} sounds={sfxObjs.Count} voices={voices} clips={clips.Count} humanoid={clips.Values.All(c => c.humanMotion)} {weapons}";
         }
 
         // ------------------------------------------------------------------ icons: tinted effect texture on a dark glowing disc

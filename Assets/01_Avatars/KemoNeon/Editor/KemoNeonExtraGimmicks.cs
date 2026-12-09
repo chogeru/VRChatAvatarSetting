@@ -132,8 +132,8 @@ namespace KemoNeon.EditorTools
             prm.parameters.Add(new ParameterConfig { nameOrPrefix = "KN_Invisible", syncType = ParameterSyncType.Bool, defaultValue = 0, saved = false });
 
             var lmi = lightRoot.AddComponent<ModularAvatarMenuItem>();
-            lmi.Control = new VRCExpressionsMenu.Control { name = "ライト", type = VRCExpressionsMenu.Control.ControlType.SubMenu };
-            lmi.MenuSource = SubmenuSource.Children;
+            lmi.Control = new VRCExpressionsMenu.Control { name = "ライト・透明化", type = VRCExpressionsMenu.Control.ControlType.SubMenu };
+            lmi.MenuSource = SubmenuSource.Children; lmi.label = "ライト・透明化";
             foreach (var lp in Lamps)
             {
                 var g = new GameObject(lp.label); g.transform.SetParent(lightRoot.transform, false);
@@ -141,7 +141,8 @@ namespace KemoNeon.EditorTools
                 { name = lp.label, type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = new VRCExpressionsMenu.Control.Parameter { name = "KN_Light_" + lp.key }, value = 1 };
             }
 
-            var inv = new GameObject("透明化"); inv.transform.SetParent(menuRoot, false);
+            // inside the light submenu (the top menu is full)
+            var inv = new GameObject("透明化"); inv.transform.SetParent(lightRoot.transform, false);
             inv.AddComponent<ModularAvatarMenuItem>().Control = new VRCExpressionsMenu.Control
             { name = "透明化", type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = new VRCExpressionsMenu.Control.Parameter { name = "KN_Invisible" }, value = 1 };
 
