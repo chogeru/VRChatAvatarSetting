@@ -22,30 +22,52 @@ namespace KemoNeon.EditorTools
     {
         const string Dir = "Assets/01_Avatars/KemoNeon/Menu";
 
+        /// <summary>
+        /// VRChat's blink shape (descriptor eyelid blendshape 0). The FX layer must never bind it: once any clip in the
+        /// controller animates it, the animator writes it every frame and the avatar stops blinking.  Closed eyes use
+        /// Fcl_EYE_Close_L + Fcl_EYE_Close_R instead.
+        /// </summary>
+        public const string BlinkShape = "Fcl_EYE_Close";
+
         class Exp
         {
-            public string name; public Dictionary<string, float> shapes; public bool eyesAnimated;
-            public Exp(string n, bool eyes, params object[] kv)
+            public string name; public Dictionary<string, float> shapes;
+            // any expression that reshapes the eyes takes the eyelids over from tracking, otherwise blinking stacks on top of it
+            public bool eyesAnimated => shapes.Keys.Any(k => k.StartsWith("Fcl_EYE_") || k.StartsWith("Fcl_ALL_"));
+            public Exp(string n, params object[] kv)
             {
-                name = n; eyesAnimated = eyes; shapes = new Dictionary<string, float>();
+                name = n; shapes = new Dictionary<string, float>();
                 for (int i = 0; i < kv.Length; i += 2) shapes[(string)kv[i]] = System.Convert.ToSingle(kv[i + 1]);
             }
         }
 
+        // Notes on this face: the combined Fcl_EYE_Joy is empty, so Fcl_ALL_Joy only moves mouth/brows (eyes need Fcl_EYE_Joy_L/R).
+        // The hair covers the right eye, so one-eye expressions use the visible left eye.
         static readonly Exp[] Expressions =
         {
             // "@blush" = cheek blush strength (0..1) on the face material's colour layer
-            new Exp("通常", false, "@blush", 0),
-            new Exp("笑顔", true, "Fcl_ALL_Joy", 100, "@blush", 0.45f),
-            new Exp("にっこり", true, "Fcl_EYE_Joy_L", 70, "Fcl_EYE_Joy_R", 70, "Fcl_MTH_Joy", 45, "Fcl_BRW_Fun", 60, "@blush", 0.5f),
-            new Exp("楽しい", false, "Fcl_ALL_Fun", 100, "@blush", 0.35f),
-            new Exp("ウインク", true, "Fcl_EYE_Close_R", 100, "Fcl_MTH_Fun", 70, "Fcl_BRW_Fun", 50, "@blush", 0.35f),
-            new Exp("怒り", false, "Fcl_ALL_Angry", 100, "@blush", 0),
-            new Exp("悲しい", false, "Fcl_ALL_Sorrow", 100, "@blush", 0),
-            new Exp("驚き", false, "Fcl_ALL_Surprised", 100, "@blush", 0),
-            new Exp("ジト目", true, "Fcl_EYE_Close", 45, "Fcl_BRW_Angry", 35, "Fcl_MTH_Small", 40, "@blush", 0),
-            new Exp("にやり", false, "Fcl_MTH_SkinFung_R", 100, "Fcl_MTH_Fun", 50, "Fcl_EYE_Fun", 40, "Fcl_BRW_Fun", 40, "@blush", 0.2f),
-            new Exp("照れ", true, "Fcl_EYE_Joy_L", 45, "Fcl_EYE_Joy_R", 45, "Fcl_MTH_Small", 45, "Fcl_BRW_Sorrow", 40, "@blush", 1.0f),
+            new Exp("通常", "@blush", 0),
+            new Exp("笑顔", "Fcl_ALL_Joy", 100, "Fcl_EYE_Joy_L", 100, "Fcl_EYE_Joy_R", 100, "@blush", 0.45f),
+            new Exp("にっこり", "Fcl_EYE_Joy_L", 70, "Fcl_EYE_Joy_R", 70, "Fcl_MTH_Joy", 45, "Fcl_BRW_Fun", 60, "@blush", 0.5f),
+            new Exp("楽しい", "Fcl_ALL_Fun", 100, "@blush", 0.35f),
+            new Exp("ウインク", "Fcl_EYE_Close_L", 100, "Fcl_MTH_Fun", 60, "Fcl_BRW_Fun", 50, "@blush", 0.35f),
+            new Exp("怒り", "Fcl_ALL_Angry", 100, "@blush", 0),
+            new Exp("悲しい", "Fcl_ALL_Sorrow", 100, "@blush", 0),
+            new Exp("驚き", "Fcl_ALL_Surprised", 100, "@blush", 0),
+            new Exp("ジト目", "Fcl_EYE_Close_L", 40, "Fcl_EYE_Close_R", 40, "Fcl_BRW_Angry", 35, "Fcl_MTH_Small", 40, "@blush", 0),
+            new Exp("にやり", "Fcl_MTH_SkinFung_R", 100, "Fcl_MTH_Fun", 50, "Fcl_EYE_Fun", 40, "Fcl_BRW_Fun", 40, "@blush", 0.2f),
+            new Exp("照れ", "Fcl_EYE_Joy_L", 55, "Fcl_EYE_Joy_R", 55, "Fcl_MTH_Small", 45, "Fcl_BRW_Sorrow", 40, "@blush", 1.0f),
+            // ---- added variations (indices 11+; gesture mapping below only uses 1..9)
+            new Exp("ほほえみ", "Fcl_EYE_Joy_L", 30, "Fcl_EYE_Joy_R", 30, "Fcl_MTH_Joy", 35, "Fcl_BRW_Joy", 40, "@blush", 0.2f),
+            new Exp("大笑い", "Fcl_EYE_Joy_L", 100, "Fcl_EYE_Joy_R", 100, "Fcl_MTH_Fun", 100, "Fcl_MTH_A", 35, "Fcl_BRW_Fun", 70, "@blush", 0.5f),
+            new Exp("ドヤ顔", "Fcl_EYE_Close_L", 30, "Fcl_EYE_Close_R", 30, "Fcl_MTH_Fun", 45, "Fcl_BRW_Joy", 70, "@blush", 0.1f),
+            new Exp("ぷんぷん", "Fcl_EYE_Angry", 40, "Fcl_BRW_Angry", 70, "Fcl_MTH_Small", 70, "@blush", 0.45f),
+            new Exp("むすっ", "Fcl_EYE_Close_L", 25, "Fcl_EYE_Close_R", 25, "Fcl_BRW_Angry", 30, "Fcl_MTH_Angry", 60, "@blush", 0),
+            new Exp("困り顔", "Fcl_EYE_Sorrow", 30, "Fcl_BRW_Sorrow", 80, "Fcl_MTH_Sorrow", 40, "@blush", 0.1f),
+            new Exp("泣き", "Fcl_EYE_Close_L", 70, "Fcl_EYE_Close_R", 70, "Fcl_BRW_Sorrow", 100, "Fcl_MTH_Sorrow", 80, "@blush", 0.6f),
+            new Exp("はわわ", "Fcl_EYE_Surprised", 50, "Fcl_BRW_Sorrow", 70, "Fcl_MTH_Surprised", 60, "@blush", 0.8f),
+            new Exp("眠い", "Fcl_EYE_Close_L", 65, "Fcl_EYE_Close_R", 65, "Fcl_BRW_Sorrow", 30, "Fcl_MTH_Small", 30, "@blush", 0),
+            new Exp("キリッ", "Fcl_EYE_Angry", 40, "Fcl_BRW_Angry", 45, "Fcl_MTH_Small", 20, "@blush", 0),
         };
 
         // line colour: hue radial starts at neon green; default saturation 0.7 reproduces the original green
@@ -53,11 +75,15 @@ namespace KemoNeon.EditorTools
         const int HueSteps = 12;
         const float DefaultSat = 0.7f;
 
+        // "ゆっくり脈打つ": one breath every PulsePeriod seconds, dimming the line colour by PulseDepth at the bottom
+        const float PulsePeriod = 2.4f;
+        const float PulseDepth = 0.85f;
+
         // custom face sliders (radial puppets): parameter, menu label, blendshape ("@blush" = cheek colour layer)
         static readonly (string param, string label, string shape)[] FaceSliders =
         {
             ("KN_F_Blush", "頬染め", "@blush"),
-            ("KN_F_EyeClose", "目を閉じる", "Fcl_EYE_Close"),
+            ("KN_F_EyeClose", "目を閉じる", "Fcl_EYE_Close_L|Fcl_EYE_Close_R"),   // not Fcl_EYE_Close: that is the blink shape
             ("KN_F_EyeJoy", "にっこり目", "Fcl_EYE_Joy_L|Fcl_EYE_Joy_R"),   // the combined Fcl_EYE_Joy is empty on this face
             ("KN_F_Smile", "口角", "Fcl_MTH_Fun"),
             ("KN_F_BrowAngry", "怒り眉", "Fcl_BRW_Angry"),
@@ -97,6 +123,23 @@ namespace KemoNeon.EditorTools
             return new Color(1f, 0.52f, 0.58f);
         }
 
+        const string AvatarPrefabGuid = "a4ee0b3e32d9c7b4ea441974e58338d9";   // ケモねおんV4_VRChat.prefab
+
+        /// <summary>Regenerates clips, FX controllers, face icons and the MA menu inside the avatar prefab.</summary>
+        [MenuItem("Tools/KemoNeon/Rebuild Menu, Face and Icons")]
+        public static void RebuildPrefab()
+        {
+            var path = AssetDatabase.GUIDToAssetPath(AvatarPrefabGuid);
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var result = Build(root);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log("[KemoNeon] rebuilt " + path + " : " + result);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
         public static string Build(GameObject avatar)
         {
             EnsureDir(Dir + "/Clips");
@@ -108,6 +151,8 @@ namespace KemoNeon.EditorTools
                 .Concat(FaceSliders.SelectMany(f => f.shape.Split('|')))
                 .Concat(KemoNeonTouchSetup.AllShapes)
                 .Where(k => !k.StartsWith("@")).Distinct().ToList();
+            if (managed.Contains(BlinkShape))
+                throw new System.InvalidOperationException(BlinkShape + " is the blink shape; animating it in FX stops blinking. Use Fcl_EYE_Close_L/_R.");
 
             // ---------------- expression clips
             var clips = new List<AnimationClip>();
@@ -176,6 +221,7 @@ namespace KemoNeon.EditorTools
             ctrl.AddParameter(new AnimatorControllerParameter { name = "KN_One", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
             ctrl.AddParameter(new AnimatorControllerParameter { name = "KN_GestureFace", type = AnimatorControllerParameterType.Bool, defaultBool = true });
             ctrl.AddParameter("KN_NeonMode", AnimatorControllerParameterType.Int);
+            ctrl.AddParameter("KN_PulseDim", AnimatorControllerParameterType.Float);   // animated by the Pulse clip (local, not synced)
             ctrl.AddParameter("GestureLeft", AnimatorControllerParameterType.Int);   // VRChat built-in
             ctrl.AddParameter("GestureRight", AnimatorControllerParameterType.Int);  // VRChat built-in
 
@@ -294,20 +340,38 @@ namespace KemoNeon.EditorTools
             }
 
             // --- neon effect layer: 0 steady, 1 slow pulse, 2 AudioLink, 3 gaming (rainbow, see line colour layer) (falls back to steady when the world has no AudioLink)
+            // The neon lines are the lilToon 2nd colour layer; emission only adds a weak glow on top (0.2-0.6), so _EmissionBlink
+            // alone is barely visible.  Pulse instead animates the animator float KN_PulseDim, which the line colour layer uses
+            // to fade the line colour itself towards black (the emission follows, it is multiplied by the main colour).
             var neonClips = new List<AnimationClip>();
             var neonModes = new[]
             {
-                (name: "Steady", blinkX: 0f, blinkZ: 0f, audio: 0f),
-                (name: "Pulse", blinkX: 0.7f, blinkZ: 2.0f, audio: 0f),
-                (name: "AudioLink", blinkX: 0f, blinkZ: 0f, audio: 1f),
-                (name: "Gaming", blinkX: 0f, blinkZ: 0f, audio: 0f),
+                (name: "Steady", audio: 0f, pulse: false),
+                (name: "Pulse", audio: 0f, pulse: true),
+                (name: "AudioLink", audio: 1f, pulse: false),
+                (name: "Gaming", audio: 0f, pulse: false),
             };
             foreach (var nm in neonModes)
             {
                 var clip = new AnimationClip { name = "KN_Neon_" + nm.name };
                 void C(string prop, float v) => clip.SetCurve("Body", typeof(SkinnedMeshRenderer), prop, AnimationCurve.Constant(0, 1f / 60f, v));
-                C("material._EmissionBlink.x", nm.blinkX); C("material._EmissionBlink.y", 0f); C("material._EmissionBlink.z", nm.blinkZ); C("material._EmissionBlink.w", 0f);
+                C("material._EmissionBlink.x", 0f); C("material._EmissionBlink.y", 0f); C("material._EmissionBlink.z", 0f); C("material._EmissionBlink.w", 0f);
                 C("material._UseAudioLink", nm.audio); C("material._AudioLink2Emission", nm.audio);
+                if (nm.pulse)
+                {
+                    // smooth breathing: full -> dim (15 %) -> full every PulsePeriod seconds
+                    var dim = new AnimationCurve();
+                    const int keys = 16;
+                    for (int k = 0; k <= keys; k++)
+                    {
+                        float t = PulsePeriod * k / keys;
+                        dim.AddKey(new Keyframe(t, PulseDepth * (0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * k / keys))));
+                    }
+                    for (int k = 0; k < dim.length; k++) dim.SmoothTangents(k, 0f);
+                    clip.SetCurve("", typeof(Animator), "KN_PulseDim", dim);
+                    var st = AnimationUtility.GetAnimationClipSettings(clip); st.loopTime = true; AnimationUtility.SetAnimationClipSettings(clip, st);
+                }
+                else clip.SetCurve("", typeof(Animator), "KN_PulseDim", AnimationCurve.Constant(0, 1f / 60f, 0f));
                 neonClips.Add(SaveAsset(clip, $"{Dir}/Clips/KN_Neon_{nm.name}.anim"));
             }
             var nLayer = new AnimatorControllerLayer { name = "KN Neon", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Neon" } };
@@ -338,8 +402,10 @@ namespace KemoNeon.EditorTools
             satTree.AddChild(whiteClip, 0f); satTree.AddChild(hueTree, 1f);
             var brightTree = Tree1D("KN Line Brightness", "KN_LineBright");
             brightTree.AddChild(blackClip, 0f); brightTree.AddChild(satTree, 1f);
+            var pulseTree = Tree1D("KN Line Pulse", "KN_PulseDim");   // driven by the neon layer's Pulse clip, 0 otherwise
+            pulseTree.AddChild(brightTree, 0f); pulseTree.AddChild(blackClip, 1f);
             var ls = lineLayer.stateMachine.AddState("Line Color", new Vector3(300, 0, 0));
-            ls.motion = brightTree; ls.writeDefaultValues = false;
+            ls.motion = pulseTree; ls.writeDefaultValues = false;
             lineLayer.stateMachine.defaultState = ls;
             var gs = lineLayer.stateMachine.AddState("Gaming", new Vector3(300, 60, 0));
             gs.motion = gamingClip; gs.writeDefaultValues = false;
@@ -349,7 +415,7 @@ namespace KemoNeon.EditorTools
 
             // ---------------- MA objects
             var old = avatar.transform.Find("KemoNeon_Menu");
-            if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
+            if (old != null) Object.DestroyImmediate(old.gameObject);
             var root = new GameObject("KemoNeon_Menu");
             Undo.RegisterCreatedObjectUndo(root, "KemoNeon menu");
             root.transform.SetParent(avatar.transform, false);
@@ -371,6 +437,7 @@ namespace KemoNeon.EditorTools
                 new ParameterConfig { nameOrPrefix = "KN_LineBright", syncType = ParameterSyncType.Float, defaultValue = 1, saved = true },
                 new ParameterConfig { nameOrPrefix = "KN_FaceCustom", syncType = ParameterSyncType.Bool, defaultValue = 0, saved = false },
                 new ParameterConfig { nameOrPrefix = "KN_One", syncType = ParameterSyncType.NotSynced, defaultValue = 1, localOnly = true },
+                new ParameterConfig { nameOrPrefix = "KN_PulseDim", syncType = ParameterSyncType.NotSynced, defaultValue = 0, localOnly = true },
             };
             foreach (var f in FaceSliders)
                 prm.parameters.Add(new ParameterConfig { nameOrPrefix = f.param, syncType = ParameterSyncType.Float, defaultValue = 0, saved = false });
@@ -381,28 +448,44 @@ namespace KemoNeon.EditorTools
             top.MenuSource = SubmenuSource.Children;
 
             // expressions submenu
+            // face icons rendered from the avatar itself (one per expression), so the menu shows what each one looks like
+            var icons = KemoNeonFaceIcons.Render(avatar, face, blushColor,
+                Expressions.Select(e => (e.name, (IDictionary<string, float>)e.shapes)).ToList(), Dir + "/Icons");
+
             var expGo = new GameObject("表情"); expGo.transform.SetParent(root.transform, false);
             var expMenu = expGo.AddComponent<ModularAvatarMenuItem>();
-            expMenu.Control = new VRCExpressionsMenu.Control { name = "表情", type = VRCExpressionsMenu.Control.ControlType.SubMenu };
+            expMenu.Control = new VRCExpressionsMenu.Control { name = "表情", type = VRCExpressionsMenu.Control.ControlType.SubMenu, icon = icons[1] };
             expMenu.MenuSource = SubmenuSource.Children;
-            for (int i = 1; i < Expressions.Length; i++)
+            // a VRChat menu page holds 8 controls: expressions go into pages of 8
+            const int PageSize = 8;
+            int pageCount = (Expressions.Length - 1 + PageSize - 1) / PageSize;
+            for (int p = 0; p < pageCount; p++)
             {
-                var g = new GameObject(Expressions[i].name); g.transform.SetParent(expGo.transform, false);
-                var mi = g.AddComponent<ModularAvatarMenuItem>();
-                mi.Control = new VRCExpressionsMenu.Control
+                int first = 1 + p * PageSize, last = Mathf.Min(Expressions.Length - 1, first + PageSize - 1);
+                var pg = new GameObject($"表情 {first}-{last}"); pg.transform.SetParent(expGo.transform, false);
+                var pmi = pg.AddComponent<ModularAvatarMenuItem>();
+                pmi.Control = new VRCExpressionsMenu.Control { name = $"表情 {p + 1}", type = VRCExpressionsMenu.Control.ControlType.SubMenu, icon = icons[first] };
+                pmi.MenuSource = SubmenuSource.Children;
+                for (int i = first; i <= last; i++)
                 {
-                    name = Expressions[i].name,
-                    type = VRCExpressionsMenu.Control.ControlType.Toggle,
-                    parameter = new VRCExpressionsMenu.Control.Parameter { name = "KN_Expression" },
-                    value = i,
-                };
+                    var g = new GameObject(Expressions[i].name); g.transform.SetParent(pg.transform, false);
+                    var mi = g.AddComponent<ModularAvatarMenuItem>();
+                    mi.Control = new VRCExpressionsMenu.Control
+                    {
+                        name = Expressions[i].name,
+                        type = VRCExpressionsMenu.Control.ControlType.Toggle,
+                        parameter = new VRCExpressionsMenu.Control.Parameter { name = "KN_Expression" },
+                        value = i,
+                        icon = icons[i],
+                    };
+                }
             }
 
             // gesture expression on/off (inside the expression submenu)
             {
                 var g = new GameObject("ジェスチャー表情"); g.transform.SetParent(expGo.transform, false); g.transform.SetAsFirstSibling();
                 var mi = g.AddComponent<ModularAvatarMenuItem>();
-                mi.Control = new VRCExpressionsMenu.Control { name = "ジェスチャー表情", type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = new VRCExpressionsMenu.Control.Parameter { name = "KN_GestureFace" }, value = 1 };
+                mi.Control = new VRCExpressionsMenu.Control { name = "ジェスチャー表情", type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = new VRCExpressionsMenu.Control.Parameter { name = "KN_GestureFace" }, value = 1, icon = icons[0] };
             }
 
             // neon effect submenu
@@ -450,9 +533,12 @@ namespace KemoNeon.EditorTools
 
             // touch reactions (child of the menu root -> merged after the expression layers, listed inside this menu)
             var touch = KemoNeonTouchSetup.Build(avatar, root.transform, managed);
+            // manga marks (from the Helltaker faces), then lights + invisible (built last so 透明化 also covers KN_MangaFX)
+            var manga = KemoNeonMangaFx.Build(avatar, root.transform);
+            var extra = KemoNeonExtraGimmicks.Build(avatar, root.transform);
 
             AssetDatabase.SaveAssets();
-            return touch + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
+            return touch + " | " + manga + " | " + extra + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
         }
     }
 }

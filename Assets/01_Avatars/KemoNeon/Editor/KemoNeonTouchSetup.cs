@@ -38,7 +38,7 @@ namespace KemoNeon.EditorTools
         static readonly Zone[] Zones =
         {
             new Zone { key = "Kiss", label = "キス", param = "KN_T_Kiss", tags = new[] { "Head" }, radius = 0.08f, allowSelf = false,
-                face = F("Fcl_EYE_Close", 100, "Fcl_MTH_U", 70, "Fcl_BRW_Sorrow", 40, "@blush", 1f) },
+                face = F("Fcl_EYE_Close_L", 100, "Fcl_EYE_Close_R", 100, "Fcl_MTH_U", 70, "Fcl_BRW_Sorrow", 40, "@blush", 1f) },   // never Fcl_EYE_Close (blink shape)
             new Zone { key = "ChestL", label = "胸L", param = "KN_T_ChestL", tags = new[] { "Hand", "Finger", "Head" }, radius = 0.07f, allowSelf = true,
                 face = F("Fcl_EYE_Close_L", 100, "Fcl_MTH_Surprised", 55, "Fcl_BRW_Sorrow", 70, "@blush", 1f) },
             new Zone { key = "ChestR", label = "胸R", param = "KN_T_ChestR", tags = new[] { "Hand", "Finger", "Head" }, radius = 0.07f, allowSelf = true,
@@ -46,9 +46,9 @@ namespace KemoNeon.EditorTools
             new Zone { key = "Stomach", label = "お腹", param = "KN_T_Stomach", tags = new[] { "Hand", "Finger", "Head" }, radius = 0.1f, allowSelf = true,
                 face = F("Fcl_EYE_Joy_L", 90, "Fcl_EYE_Joy_R", 90, "Fcl_MTH_Joy", 80, "Fcl_BRW_Sorrow", 50, "@blush", 0.7f) },
             new Zone { key = "EarL", label = "耳L", param = "KN_T_EarL", tags = new[] { "Hand", "Finger" }, radius = 0.06f, allowSelf = true,
-                face = F("Fcl_EYE_Joy_L", 100, "Fcl_EYE_Close_R", 40, "Fcl_MTH_Fun", 40, "Fcl_BRW_Sorrow", 60, "@blush", 0.9f) },
+                face = F("Fcl_EYE_Joy_L", 85, "Fcl_EYE_Joy_R", 85, "Fcl_MTH_Fun", 40, "Fcl_BRW_Sorrow", 60, "@blush", 0.9f) },
             new Zone { key = "EarR", label = "耳R", param = "KN_T_EarR", tags = new[] { "Hand", "Finger" }, radius = 0.06f, allowSelf = true,
-                face = F("Fcl_EYE_Joy_R", 100, "Fcl_EYE_Close_L", 40, "Fcl_MTH_Fun", 40, "Fcl_BRW_Sorrow", 60, "@blush", 0.9f) },
+                face = F("Fcl_EYE_Joy_L", 85, "Fcl_EYE_Joy_R", 85, "Fcl_MTH_Fun", 40, "Fcl_BRW_Sorrow", 60, "@blush", 0.9f) },
             new Zone { key = "Head", label = "なでなで", param = "KN_T_Head", tags = new[] { "Hand", "Finger" }, radius = 0.13f, allowSelf = true,
                 face = F("Fcl_EYE_Joy_L", 100, "Fcl_EYE_Joy_R", 100, "Fcl_MTH_Fun", 70, "Fcl_BRW_Fun", 60, "@blush", 0.8f) },
         };
