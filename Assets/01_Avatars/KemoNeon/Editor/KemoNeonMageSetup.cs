@@ -30,7 +30,8 @@ namespace KemoNeon.EditorTools
         const string AnimSrc = "Assets/Flying_Mage_Volume2/Animations/Humanoid/Inplace/";
         const string TexSrc = "D:/UnityGithub/UnityFCAW/UnityFC/Assets/ThirdParty/VFX/Piloto Studio/Textures/";
         const string VrcLocomotion = "Packages/com.vrchat.avatars/Samples/AV3 Demo Assets/Animation/Controllers/vrc_AvatarV3LocomotionLayer.controller";
-        public const string LocoParam = "KN_Loco", SpellParam = "KN_Mage";
+        const string SfxSrc = "D:/UnityGithub/UnityFCAW/UnityFC/Assets/ThirdParty/Audio/Vefects/Stylized Sound Effects Bundle/";
+        public const string LocoParam = "KN_Loco", SpellParam = "KN_Mage", SfxParam = "KN_MageSfx";
         public const float LocoGround = 0.5f, LocoFly = 1f;
         // blend thresholds: <=0.2 default, 0.3..0.7 ground, >=0.8 floating (a synced 0.5 arrives as ~0.496/0.504)
         // release points of the flying motions sit ~0.23 m above the ground ones (hips are 0.17 higher, arms lift a bit more)
@@ -249,6 +250,47 @@ namespace KemoNeon.EditorTools
                 imp.wrapMode = TextureWrapMode.Clamp; imp.textureCompression = TextureImporterCompression.Compressed; imp.streamingMipmaps = true;
                 imp.SaveAndReimport();
             }   // plain: the cylinder UVs are not a clean 0..1 along its length
+        }
+
+        // ------------------------------------------------------------------ sound effects (copied from the UnityFCAW project, Vefects)
+        static Dictionary<string, string> sfxIndex;
+        static AudioClip SfxClip(string file)
+        {
+            EnsureDir(Dir + "/Sfx");
+            var dst = $"{Dir}/Sfx/{file}.wav";
+            if (!File.Exists(dst))
+            {
+                if (sfxIndex == null)
+                    sfxIndex = Directory.GetFiles(SfxSrc, "*.wav", SearchOption.AllDirectories)
+                        .Where(f => !Path.GetFileName(f).StartsWith("Demo"))
+                        .GroupBy(f => Path.GetFileNameWithoutExtension(f)).ToDictionary(gr => gr.Key, gr => gr.First());
+                if (!sfxIndex.TryGetValue(file, out var src)) throw new Exception("sound missing: " + file);
+                File.Copy(src, dst);
+                AssetDatabase.ImportAsset(dst);
+            }
+            var imp = (AudioImporter)AssetImporter.GetAtPath(dst);
+            imp.forceToMono = true; imp.loadInBackground = false;
+            var st = imp.defaultSampleSettings;
+            st.loadType = AudioClipLoadType.DecompressOnLoad; st.compressionFormat = AudioCompressionFormat.Vorbis; st.quality = 0.45f;
+            imp.defaultSampleSettings = st;
+            imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(dst);
+        }
+
+        static Type spatialType;
+        static void AddSpatial(GameObject o)
+        {
+            if (spatialType == null)
+                foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    Type[] ts; try { ts = asm.GetTypes(); } catch { continue; }
+                    spatialType = ts.FirstOrDefault(x => x.Name == "VRCSpatialAudioSource" && typeof(Component).IsAssignableFrom(x));
+                    if (spatialType != null) break;
+                }
+            if (spatialType == null) return;
+            var c = o.AddComponent(spatialType);
+            void Set(string f, object v) { var fi = spatialType.GetField(f); if (fi != null && fi.FieldType == v.GetType()) fi.SetValue(c, v); }
+            Set("Gain", 4f); Set("Near", 0f); Set("Far", 30f); Set("VolumetricRadius", 0f); Set("EnableSpatialization", true); Set("UseAudioSourceVolumeCurve", false);
         }
 
         static Material Mat(string tex, bool alpha = false, bool bright = false)
@@ -551,30 +593,94 @@ namespace KemoNeon.EditorTools
             return g;
         }
 
-        // ================================================================== 伏魔御厨子 (original effects)
-        static Quaternion SideQuad => FwdRot * Quaternion.Euler(0f, 90f, 0f);   // quad X axis pointing backwards: the slash crescent bulges forward
+        // ================================================================== 伏魔御厨子 (original effects: white edge, black seam, red glow)
+        static void Fudge(ParticleSystem ps, float f) => ps.GetComponent<ParticleSystemRenderer>().sortingFudge = f;   // higher = drawn earlier (behind)
+        static Material InkMat(string tex) => Mat(tex, true);
+        static readonly Color InkCol = new Color(0.02f, 0f, 0.01f, 0.95f);
+        static readonly Color MistCol = new Color(0.45f, 0f, 0.05f, 0.5f);
 
-        // ---- 解: crescent slashes flying forward, a swish at the hand, cuts where they land
-        static GameObject SlashFly(Transform parent, string name, Vector3 p, Color c, float[] shots, float speed, float range)
+        /// <summary>One view-facing slash line (KN_SlashLine) with width/length animated over its life.</summary>
+        static ParticleSystem LinePS(GameObject g, string name, Vector3 pos, Material mat, Color col, float w, float len, float deg, float t, float life, AnimationCurve width, AnimationCurve length = null, float fudge = 0f)
+        {
+            var ps = PS(g, name, "KN_SlashLine", pos, FwdRot); ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = mat; Fudge(ps, fudge);
+            Bursts(ps, new[] { t }, 1); Life(ps, life); Col(ps, col);
+            var m = ps.main; m.startSize3D = true; m.startSizeX = w; m.startSizeY = len; m.startSizeZ = 1f; m.startRotation = deg * Mathf.Deg2Rad;
+            var so = ps.sizeOverLifetime; so.enabled = true; so.separateAxes = true;
+            so.x = new ParticleSystem.MinMaxCurve(1f, width); so.y = new ParticleSystem.MinMaxCurve(1f, length ?? C(0, 0.05f, 0.06f, 1f, 1, 1.05f)); so.z = new ParticleSystem.MinMaxCurve(1f, C(0, 1, 1, 1));
+            return ps;
+        }
+
+        // ---- shared by the 伏魔御厨子 techniques: black and red cursed energy rising from the feet
+        static GameObject CursedAura(Transform parent, Color c)
+        {
+            var g = Group(parent, "CursedAura", avatarT.position, avatarT.rotation);
+            var up = Quaternion.LookRotation(Up, Fwd);
+            var cr = PS(g, "Cracks", "GroundCracks_Radial", P(new Vector3(0, 0.03f, 0)), avatarT.rotation); Render(cr, ParticleSystemRenderMode.HorizontalBillboard);
+            Bursts(cr, new[] { 0f }, 1); { var m = cr.main; m.loop = true; m.maxParticles = 1; } Life(cr, 1000f); Size(cr, 3.2f); Col(cr, c);
+            var rg = PS(g, "Ring", "Ring_InnerOuterGlow", P(new Vector3(0, 0.04f, 0)), avatarT.rotation); Render(rg, ParticleSystemRenderMode.HorizontalBillboard);
+            Loop(rg, 2.5f); Life(rg, 0.8f); Size(rg, 3.4f); Col(rg, c); Grow(rg, C(0, 0.3f, 1, 1f)); Alpha(rg, 0.1f, 0.4f);
+            var sm = PS(g, "Smoke", "Smoke_DissipateFlipbook", P(new Vector3(0, 0.1f, 0)), up, true, true); Fudge(sm, 30f);
+            Loop(sm, 28); Shape(sm, ParticleSystemShapeType.Cone, 0.45f, 6f); Speed(sm, 0.8f, 2.2f); Life(sm, 0.7f, 1.2f); Size(sm, 0.5f, 1.1f);
+            Col(sm, InkCol, new Color(0.25f, 0f, 0.04f, 0.7f)); Sheet(sm, 4, 4, false); RandRot(sm); Spin(sm, -60f, 60f); Grow(sm, C(0, 0.6f, 1, 1.5f)); { var m = sm.main; m.maxParticles = 80; }
+            var fi = PS(g, "Flames", "FireFlipbook", P(new Vector3(0, 0.05f, 0)), up, true); Loop(fi, 34); Shape(fi, ParticleSystemShapeType.Cone, 0.42f, 4f);
+            Speed(fi, 1f, 2.6f); Life(fi, 0.35f, 0.65f); Size(fi, 0.35f, 0.75f); Col(fi, c, Color.Lerp(c, new Color(1f, 0.5f, 0.3f), 0.4f)); Sheet(fi, 4, 2, false); RandRot(fi);
+            var col = MeshPS(g, "Column", "KN_AuraFade", "Tube", P(new Vector3(0, 0.9f, 0)), avatarT.rotation, new Vector3(1.15f, 0.9f, 1.15f));
+            Bursts(col, new[] { 0f }, 1); { var m = col.main; m.loop = true; m.maxParticles = 1; } Life(col, 1000f); Col(col, new Color(c.r, c.g, c.b, 0.75f));
+            var em = PS(g, "Embers", "KN_Glow", P(new Vector3(0, 0.1f, 0)), up, true); Loop(em, 30); Shape(em, ParticleSystemShapeType.Cone, 0.7f, 10f);
+            Speed(em, 1f, 3f); Life(em, 0.6f, 1.2f); Size(em, 0.04f, 0.1f); Col(em, c, new Color(1f, 0.6f, 0.5f)); Alpha(em, 0.1f, 0.6f);
+            return g;
+        }
+
+        // ---- burst of instant cuts at a point: white lines, black seams, flash, red mist, sparks
+        static GameObject CutBurst(Transform parent, string name, Vector3 p, Color c, float[] times, float s)
+        {
+            var g = Group(parent, name, P(p), FwdRot);
+            var cut = PS(g, "Cuts", "KN_SlashLine", true); cut.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("KN_SlashLine", false, true);
+            Bursts(cut, times, 5); Shape(cut, ParticleSystemShapeType.Sphere, 0.7f * s); Life(cut, 0.12f, 0.25f); Col(cut, Color.white, c); RandRot(cut); Alpha(cut, 0f, 0.4f);
+            { var m = cut.main; m.startSize3D = true; m.startSizeX = new ParticleSystem.MinMaxCurve(0.12f * s, 0.25f * s); m.startSizeY = new ParticleSystem.MinMaxCurve(2.5f * s, 5f * s); m.startSizeZ = 1f; }
+            var ink = PS(g, "Seams", "KN_SlashLine", true); ink.GetComponent<ParticleSystemRenderer>().sharedMaterial = InkMat("KN_SlashLine"); Fudge(ink, 10f);
+            Bursts(ink, times, 3); Shape(ink, ParticleSystemShapeType.Sphere, 0.6f * s); Life(ink, 0.25f, 0.45f); Col(ink, InkCol); RandRot(ink); Alpha(ink, 0f, 0.5f);
+            { var m = ink.main; m.startSize3D = true; m.startSizeX = new ParticleSystem.MinMaxCurve(0.18f * s, 0.32f * s); m.startSizeY = new ParticleSystem.MinMaxCurve(2f * s, 4f * s); m.startSizeZ = 1f; }
+            var fl = PS(g, "Flash", "StarImpactFlare"); Bursts(fl, times, 1); Life(fl, 0.3f); Size(fl, 2.6f * s); Col(fl, c); RandRot(fl); Alpha(fl, 0f, 0.3f);
+            var mi = PS(g, "Mist", "Smoke_DissipateFlipbook", true, true); Fudge(mi, 30f); Bursts(mi, times, 5); Shape(mi, ParticleSystemShapeType.Sphere, 0.4f * s);
+            Speed(mi, 0.4f, 1.4f); Life(mi, 0.8f, 1.3f); Size(mi, 1f * s, 1.8f * s); Col(mi, MistCol, new Color(0.2f, 0f, 0.02f, 0.6f)); Sheet(mi, 4, 4, false); RandRot(mi); Drag(mi, 2f); Grow(mi, C(0, 0.6f, 1, 1.3f));
+            var sp = PS(g, "Sparks", "Spark_1", true); Bursts(sp, times, 35); Shape(sp, ParticleSystemShapeType.Sphere, 0.3f); Speed(sp, 3f, 12f); Life(sp, 0.15f, 0.45f);
+            Size(sp, 0.05f, 0.12f); Col(sp, c, Color.white); Stretch(sp, 0.04f, 2.5f); Gravity(sp, 0.6f);
+            return g;
+        }
+
+        // ---- 解: crescent blade waves (white core, black seam, red glow + trail) flying forward, speed lines, cut bursts where they land
+        static GameObject SlashFly(Transform parent, string name, Vector3 p, Color c, float[] shots, float[] rolls, float speed, float range, float s = 1f)
         {
             var g = Group(parent, name, P(p), FwdRot);
             float travel = range / speed;
-            var cr = MeshPS(g, "Crescent", "AnimeSlash_2", "Quad", P(p), SideQuad, new Vector3(1.5f, 1.5f, 1f));
-            cr.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("AnimeSlash_2", false, true);
-            { var m = cr.main; m.simulationSpace = ParticleSystemSimulationSpace.World; m.startRotation3D = true; m.startRotationX = new ParticleSystem.MinMaxCurve(-1.1f, 1.1f); m.startRotationY = 0f; m.startRotationZ = 0f; }
-            Bursts(cr, shots, 2); Shape(cr, ParticleSystemShapeType.Cone, 0.05f, 4f); Speed(cr, speed); Life(cr, travel); Col(cr, Color.white, Color.Lerp(c, Color.white, 0.5f));
-            Grow(cr, C(0, 0.6f, 0.2f, 1f, 1, 1.4f)); Alpha(cr, 0f, 0.75f);
-            var tr = cr.trails; tr.enabled = true; tr.ratio = 1f; tr.lifetime = 0.25f; tr.minVertexDistance = 0.05f; tr.worldSpace = true; tr.dieWithParticles = false;
-            tr.inheritParticleColor = false; tr.colorOverLifetime = new ParticleSystem.MinMaxGradient(c); tr.widthOverTrail = new ParticleSystem.MinMaxCurve(0.25f, C(0, 1, 1, 0));
-            cr.GetComponent<ParticleSystemRenderer>().trailMaterial = Mat("Trail_TaperedSoft");
-            var sw = PS(g, "Swish", "AnimeSlash_HalfRing"); Bursts(sw, shots, 1); Life(sw, 0.16f); Size(sw, 0.9f, 1.2f); Col(sw, c); RandRot(sw); Grow(sw, C(0, 0.5f, 1, 1.3f)); Alpha(sw, 0f, 0.3f);
-            var hit = Group(g.transform, "Hit", P(p) + Fwd * range, FwdRot);
-            var cut = PS(hit, "Cut", "KN_SlashLine", true); cut.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("KN_SlashLine", false, true);
-            Bursts(cut, shots.Select(x => x + travel), 3); Shape(cut, ParticleSystemShapeType.Sphere, 0.5f);
-            { var m = cut.main; m.startSize3D = true; m.startSizeX = new ParticleSystem.MinMaxCurve(0.15f, 0.3f); m.startSizeY = new ParticleSystem.MinMaxCurve(2f, 3.5f); m.startSizeZ = 1f; }
-            Life(cut, 0.12f, 0.22f); Col(cut, Color.white, c); RandRot(cut); Alpha(cut, 0f, 0.4f);
-            var hs = PS(hit, "Sparks", "Spark_1", true); Bursts(hs, shots.Select(x => x + travel), 30); Shape(hs, ParticleSystemShapeType.Sphere, 0.3f); Speed(hs, 3f, 10f); Life(hs, 0.15f, 0.45f);
-            Size(hs, 0.05f, 0.12f); Col(hs, c, Color.white); Stretch(hs, 0.04f, 2f); Gravity(hs, 0.6f);
+            for (int i = 0; i < shots.Length; i++)
+            {
+                float t = shots[i];
+                // the quad's X axis points backwards (the crescent bulges forward), rolled about the flight axis; the cone is turned back to forward
+                var rot = FwdRot * Quaternion.Euler(0f, 0f, rolls[i % rolls.Length]) * Quaternion.Euler(0f, 90f, 0f);
+                ParticleSystem Cres(string n, Material mat, float size, Color col, float fudge)
+                {
+                    var ps = MeshPS(g, n + i, "AnimeSlash_2", "Quad", P(p), rot, new Vector3(size, size, 1f));
+                    ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = mat; Fudge(ps, fudge);
+                    var m = ps.main; m.simulationSpace = ParticleSystemSimulationSpace.World;
+                    Bursts(ps, new[] { t }, 1); Speed(ps, speed); Life(ps, travel); Col(ps, col);
+                    var sh = ps.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 0f; sh.radius = 0.001f; sh.rotation = new Vector3(0f, -90f, 0f);
+                    Grow(ps, C(0, 0.45f, 0.15f, 1f, 1, 1.35f)); Alpha(ps, 0f, 0.8f);
+                    return ps;
+                }
+                var glow = Cres("Glow", Mat("AnimeSlash_2"), 2.7f * s, c, 40f);
+                Cres("Ink", InkMat("AnimeSlash_2"), 2.1f * s, InkCol, 20f);
+                Cres("Core", Mat("AnimeSlash_2", false, true), 1.75f * s, Color.white, 0f);
+                var tr = glow.trails; tr.enabled = true; tr.ratio = 1f; tr.lifetime = 0.3f; tr.minVertexDistance = 0.05f; tr.worldSpace = true; tr.dieWithParticles = false;
+                tr.inheritParticleColor = false; tr.colorOverLifetime = new ParticleSystem.MinMaxGradient(c); tr.widthOverTrail = new ParticleSystem.MinMaxCurve(0.2f, C(0, 1, 1, 0));
+                glow.GetComponent<ParticleSystemRenderer>().trailMaterial = Mat("Trail_TaperedSoft");
+            }
+            var sl = PS(g, "SpeedLines", "Spark_1", true); Bursts(sl, shots, 18); Shape(sl, ParticleSystemShapeType.Cone, 0.2f * s, 5f); Speed(sl, speed * 0.9f, speed * 1.4f);
+            Life(sl, 0.15f, 0.3f); Size(sl, 0.05f, 0.1f); Col(sl, Color.white, c); Stretch(sl, 0.05f, 5f);
+            var sw = PS(g, "Swish", "AnimeSlash_HalfRing"); Bursts(sw, shots, 1); Life(sw, 0.18f); Size(sw, 1.1f * s, 1.4f * s); Col(sw, c); RandRot(sw); Grow(sw, C(0, 0.5f, 1, 1.3f)); Alpha(sw, 0f, 0.3f);
+            var mf = PS(g, "Muzzle", "StarImpactFlare"); Bursts(mf, shots, 1); Life(mf, 0.2f); Size(mf, 1.2f * s); Col(mf, Color.Lerp(c, Color.white, 0.3f)); RandRot(mf);
+            CutBurst(g.transform, "Hit", p + new Vector3(0, 0, range), c, shots.Select(x => x + travel).ToArray(), 1.1f * s);
             return g;
         }
 
@@ -582,6 +688,9 @@ namespace KemoNeon.EditorTools
         static GameObject SlashStorm(Transform parent, string name, Vector3 center, Color c, float radius, float rate, float sizeMin, float sizeMax, float shell = 1f)
         {
             var g = Group(parent, name, P(center), avatarT.rotation);
+            var gl = PS(g, "SlashGlow", "AnimeSlash_2", true); Fudge(gl, 30f);
+            Loop(gl, rate * 0.5f); Shape(gl, ParticleSystemShapeType.Sphere, radius, 0, null, shell); Life(gl, 0.12f, 0.2f); Size(gl, sizeMin * 1.3f, sizeMax * 1.4f);
+            Col(gl, c); RandRot(gl); Grow(gl, C(0, 0.5f, 1, 1.25f)); Alpha(gl, 0f, 0.5f); { var m = gl.main; m.maxParticles = 300; }
             var sl = PS(g, "Slashes", "AnimeSlash_2", true); sl.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("AnimeSlash_2", false, true);
             Loop(sl, rate); Shape(sl, ParticleSystemShapeType.Sphere, radius, 0, null, shell); Life(sl, 0.08f, 0.16f); Size(sl, sizeMin, sizeMax);
             Col(sl, Color.white, c); RandRot(sl); Grow(sl, C(0, 0.5f, 1, 1.25f)); Alpha(sl, 0f, 0.5f); { var m = sl.main; m.maxParticles = 400; }
@@ -589,6 +698,10 @@ namespace KemoNeon.EditorTools
             Loop(ln, rate * 0.7f); Shape(ln, ParticleSystemShapeType.Sphere, radius, 0, null, shell); Life(ln, 0.06f, 0.12f);
             { var m = ln.main; m.startSize3D = true; m.startSizeX = new ParticleSystem.MinMaxCurve(sizeMin * 0.06f, sizeMax * 0.08f); m.startSizeY = new ParticleSystem.MinMaxCurve(sizeMin * 1.2f, sizeMax * 1.6f); m.startSizeZ = 1f; m.maxParticles = 400; }
             Col(ln, Color.white, c); RandRot(ln); Alpha(ln, 0f, 0.4f);
+            var se = PS(g, "Seams", "KN_SlashLine", true); se.GetComponent<ParticleSystemRenderer>().sharedMaterial = InkMat("KN_SlashLine"); Fudge(se, -5f);
+            Loop(se, rate * 0.45f); Shape(se, ParticleSystemShapeType.Sphere, radius, 0, null, shell); Life(se, 0.15f, 0.3f);
+            { var m = se.main; m.startSize3D = true; m.startSizeX = new ParticleSystem.MinMaxCurve(sizeMin * 0.09f, sizeMax * 0.11f); m.startSizeY = new ParticleSystem.MinMaxCurve(sizeMin * 1.1f, sizeMax * 1.5f); m.startSizeZ = 1f; m.maxParticles = 300; }
+            Col(se, InkCol); RandRot(se); Alpha(se, 0f, 0.5f);
             var sp = PS(g, "Sparks", "Spark_1", true); Loop(sp, rate * 2.5f); Shape(sp, ParticleSystemShapeType.Sphere, radius, 0, null, shell); Speed(sp, 3f, 9f);
             Life(sp, 0.15f, 0.4f); Size(sp, 0.04f, 0.1f); Col(sp, c, Color.white); Stretch(sp, 0.04f, 2f); Gravity(sp, 0.5f); { var m = sp.main; m.maxParticles = 600; }
             var fl = PS(g, "Flicker", "StarImpactFlare", true); Loop(fl, rate * 0.25f); Shape(fl, ParticleSystemShapeType.Sphere, radius, 0, null, shell);
@@ -596,22 +709,38 @@ namespace KemoNeon.EditorTools
             return g;
         }
 
-        // ---- big X cut (two crossing slash lines) with a burst
+        // ---- slash rings whirling around the body
+        static GameObject Whirl(Transform parent, string name, Color c, float[] times)
+        {
+            var g = Group(parent, name, P(new Vector3(0, 1.0f, 0)), avatarT.rotation);
+            foreach (var (n, y, size) in new[] { ("RingLow", 0.55f, 3.0f), ("RingHigh", 1.35f, 2.4f) })
+            {
+                var ts = times.Select(t => t + (n == "RingHigh" ? 0.07f : 0f)).ToArray();
+                var r = PS(g, n, "AnimeSlash_HalfRing", P(new Vector3(0, y, 0)), avatarT.rotation); Render(r, ParticleSystemRenderMode.HorizontalBillboard);
+                r.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("AnimeSlash_HalfRing", false, true);
+                Bursts(r, ts, 1); Life(r, 0.28f); Size(r, size); Col(r, Color.white, c); RandRot(r); Spin(r, 900f, 1100f);
+                Grow(r, C(0, 0.7f, 1, 1.15f)); Alpha(r, 0f, 0.4f);
+                var gl = PS(g, n + "Glow", "AnimeSlash_HalfRing", P(new Vector3(0, y, 0)), avatarT.rotation); Render(gl, ParticleSystemRenderMode.HorizontalBillboard);
+                Bursts(gl, ts, 1); Life(gl, 0.34f); Size(gl, size * 1.3f); Col(gl, c); RandRot(gl); Spin(gl, 800f, 1000f); Alpha(gl, 0f, 0.4f);
+            }
+            return g;
+        }
+
+        // ---- big X cut: red glow, black opened seam, white edge, then a radial aftershock
         static GameObject CrossCut(Transform parent, string name, Vector3 p, Color c, float s)
         {
-            var g = Group(parent, name, P(p), FwdRot);
-            foreach (var (n, deg) in new[] { ("CutA", 40f), ("CutB", -40f) })
+            var g = Group(parent, name, P(p), FwdRot); var pos = P(p);
+            foreach (var (n, deg, t) in new[] { ("A", 42f, 0f), ("B", -42f, 0.09f) })
             {
-                var ps = PS(g, n, "KN_SlashLine"); ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("KN_SlashLine", false, true);
-                Bursts(ps, new[] { n == "CutA" ? 0f : 0.08f }, 1); Life(ps, 0.55f); Col(ps, Color.white);
-                { var m = ps.main; m.startSize3D = true; m.startSizeX = 0.7f * s; m.startSizeY = 6f * s; m.startSizeZ = 1f; m.startRotation = deg * Mathf.Deg2Rad; }
-                var so = ps.sizeOverLifetime; so.enabled = true; so.separateAxes = true;
-                so.x = new ParticleSystem.MinMaxCurve(1f, C(0, 1f, 0.3f, 0.6f, 1, 0f)); so.y = new ParticleSystem.MinMaxCurve(1f, C(0, 0.1f, 0.06f, 1f, 1, 1.1f)); so.z = new ParticleSystem.MinMaxCurve(1f, C(0, 1, 1, 1));
-                var glow = PS(g, n + "Glow", "KN_SlashLine"); Bursts(glow, new[] { n == "CutA" ? 0f : 0.08f }, 1); Life(glow, 0.7f); Col(glow, c);
-                { var m = glow.main; m.startSize3D = true; m.startSizeX = 2.2f * s; m.startSizeY = 7f * s; m.startSizeZ = 1f; m.startRotation = deg * Mathf.Deg2Rad; }
-                Alpha(glow, 0f, 0.3f);
+                LinePS(g, "Glow" + n, pos, Mat("KN_SlashLine"), c, 2.8f * s, 8.5f * s, deg, t, 0.85f, C(0, 1f, 0.2f, 1f, 1, 0f), null, 40f);
+                LinePS(g, "Ink" + n, pos, InkMat("KN_SlashLine"), InkCol, 0.95f * s, 7.5f * s, deg, t + 0.04f, 0.95f, C(0, 0.15f, 0.18f, 1f, 0.7f, 0.85f, 1, 0f), null, 20f);
+                LinePS(g, "Edge" + n, pos, Mat("KN_SlashLine", false, true), Color.white, 0.7f * s, 8f * s, deg, t, 0.5f, C(0, 1.3f, 0.25f, 0.6f, 1, 0f));
             }
-            Nova(g.transform, "Burst", Vector3.zero, c, 0.9f * s, 0.05f).transform.SetPositionAndRotation(P(p), FwdRot);
+            Nova(g.transform, "Burst", Vector3.zero, c, 0.9f * s, 0.05f).transform.SetPositionAndRotation(pos, FwdRot);
+            var ra = PS(g, "Radial", "Spark_1", true); Bursts(ra, new[] { 0.22f }, 60); Shape(ra, ParticleSystemShapeType.Sphere, 0.2f * s); Speed(ra, 14f * s, 30f * s);
+            Life(ra, 0.15f, 0.32f); Size(ra, 0.06f, 0.13f); Col(ra, Color.white, c); Stretch(ra, 0.06f, 8f);
+            var mi = PS(g, "Mist", "Smoke_DissipateFlipbook", true, true); Fudge(mi, 50f); Bursts(mi, new[] { 0.06f }, 12); Shape(mi, ParticleSystemShapeType.Sphere, 0.8f * s);
+            Speed(mi, 0.6f, 2f); Life(mi, 1f, 1.6f); Size(mi, 1.2f * s, 2.4f * s); Col(mi, MistCol, new Color(0.15f, 0f, 0.02f, 0.6f)); Sheet(mi, 4, 4, false); RandRot(mi); Drag(mi, 2f); Grow(mi, C(0, 0.5f, 1, 1.4f));
             return g;
         }
 
@@ -656,7 +785,7 @@ namespace KemoNeon.EditorTools
             return Save(m, Dir + "/KN_Shrine.asset");
         }
 
-        static GameObject Shrine(Transform parent, string name, Vector3 p)
+        static GameObject Shrine(Transform parent, string name, Vector3 p, Color c)
         {
             var g = Group(parent, name, P(p), FwdRot);
             var mo = new GameObject("Mesh"); mo.transform.SetParent(g.transform, false);
@@ -668,9 +797,39 @@ namespace KemoNeon.EditorTools
             mat.shader = Shader.Find("Unlit/Texture"); mat.mainTexture = Tex("KN_ShrineTex"); EditorUtility.SetDirty(mat);
             mr.sharedMaterial = mat; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
             mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-            // red glow at its base
             var gl = PS(g, "BaseGlow", "Ring_InnerOuterGlow", P(p) + Up * 0.05f, avatarT.rotation); Render(gl, ParticleSystemRenderMode.HorizontalBillboard);
-            Bursts(gl, new[] { 0f }, 1); { var m = gl.main; m.loop = true; m.maxParticles = 1; } Life(gl, 1000f); Size(gl, 8f); Col(gl, new Color(1f, 0.1f, 0.12f, 0.8f));
+            Bursts(gl, new[] { 0f }, 1); { var m = gl.main; m.loop = true; m.maxParticles = 1; } Life(gl, 1000f); Size(gl, 9f); Col(gl, new Color(1f, 0.1f, 0.12f, 0.8f));
+            var up = Quaternion.LookRotation(Up, Fwd);
+            var fi = PS(g, "Flames", "FireFlipbook", P(p) + Up * 0.6f, up, true); Loop(fi, 45);
+            { var sh = fi.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(6.6f, 4.6f, 0.1f); }
+            Speed(fi, 1f, 3f); Life(fi, 0.5f, 0.9f); Size(fi, 0.6f, 1.3f); Col(fi, c, Color.Lerp(c, new Color(1f, 0.5f, 0.3f), 0.4f)); Sheet(fi, 4, 2, false); RandRot(fi); { var m = fi.main; m.maxParticles = 120; }
+            var sm = PS(g, "Smoke", "Smoke_DissipateFlipbook", P(p) + Up * 0.8f, up, true, true); Fudge(sm, 40f); Loop(sm, 14);
+            { var sh = sm.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(6f, 4f, 0.1f); }
+            Speed(sm, 0.8f, 2f); Life(sm, 1.5f, 2.5f); Size(sm, 2f, 3.5f); Col(sm, InkCol, new Color(0.25f, 0f, 0.04f, 0.6f)); Sheet(sm, 4, 4, false); RandRot(sm); Grow(sm, C(0, 0.6f, 1, 1.4f)); { var m = sm.main; m.maxParticles = 60; }
+            return g;
+        }
+
+        // ---- domain backdrop: dark wall around the area, red moon with light rays behind the shrine, rolling fog, ripples on the ground
+        static GameObject DomainSky(Transform parent, string name, Color c, float dur)
+        {
+            var g = Group(parent, name, avatarT.position, avatarT.rotation);
+            var open = C(0, 0.04f, 0.12f, 1f, 1, 1f);
+            var wall = MeshPS(g, "Wall", "KN_AuraFade", "Tube", P(new Vector3(0, 5f, 0)), avatarT.rotation, new Vector3(26f, 5f, 26f));
+            wall.GetComponent<ParticleSystemRenderer>().sharedMaterial = InkMat("KN_AuraFade"); Fudge(wall, 100f);
+            Bursts(wall, new[] { 0f }, 1); Life(wall, dur); Col(wall, new Color(0.05f, 0f, 0.02f, 1f)); Grow(wall, open);
+            var wg = MeshPS(g, "WallGlow", "KN_AuraFade", "Tube", P(new Vector3(0, 2.5f, 0)), avatarT.rotation, new Vector3(25.6f, 2.5f, 25.6f)); Fudge(wg, 90f);
+            Bursts(wg, new[] { 0f }, 1); Life(wg, dur); Col(wg, new Color(c.r, c.g, c.b, 0.8f)); Grow(wg, open);
+            var moonPos = P(new Vector3(0, 10f, -11f));
+            var appear = C(0, 0f, 0.15f, 1f, 1, 1f);
+            var mo = PS(g, "Moon", "KN_Glow", moonPos, avatarT.rotation); Fudge(mo, 80f); Bursts(mo, new[] { 0.1f }, 1); Life(mo, dur); Size(mo, 9f); Col(mo, c); Grow(mo, appear);
+            var mc = PS(g, "MoonCore", "KN_Glow", moonPos, avatarT.rotation); Fudge(mc, 79f); Bursts(mc, new[] { 0.1f }, 1); Life(mc, dur); Size(mc, 3.8f); Col(mc, new Color(1f, 0.55f, 0.5f)); Grow(mc, appear);
+            var mr = PS(g, "MoonRing", "Ring_InnerOuterGlow", moonPos, avatarT.rotation); Fudge(mr, 79f); Bursts(mr, new[] { 0.1f }, 1); Life(mr, dur); Size(mr, 8.5f); Col(mr, c); Grow(mr, appear);
+            var ry = PS(g, "Rays", "Impact_Lightrays", moonPos, avatarT.rotation); Fudge(ry, 81f); Bursts(ry, new[] { 0.1f }, 1); Life(ry, dur); Size(ry, 24f); Col(ry, new Color(c.r, c.g, c.b, 0.55f)); Spin(ry, 10f, 10f); Grow(ry, appear);
+            var fog = PS(g, "Fog", "Smoke_DissipateFlipbook", P(new Vector3(0, 0.3f, 0)), Quaternion.LookRotation(Up, Fwd), true, true); Fudge(fog, 60f);
+            Loop(fog, 16); Shape(fog, ParticleSystemShapeType.Circle, 10f, 0, null, 0.8f); Speed(fog, 0.2f, 0.6f); Life(fog, 2f, 3f); Size(fog, 3f, 5f);
+            Col(fog, new Color(0.3f, 0f, 0.04f, 0.45f), new Color(0.08f, 0f, 0.02f, 0.55f)); Sheet(fog, 4, 4, false); RandRot(fog); Alpha(fog, 0.2f, 0.6f); { var m = fog.main; m.maxParticles = 80; }
+            var rp = PS(g, "Ripples", "Ring_Shockwave2", P(new Vector3(0, 0.06f, 0)), avatarT.rotation); Render(rp, ParticleSystemRenderMode.HorizontalBillboard);
+            Loop(rp, 1.3f); Life(rp, 2.2f); Size(rp, 22f); Col(rp, new Color(c.r * 0.7f, c.g * 0.7f, c.b * 0.7f, 1f)); Grow(rp, C(0, 0.08f, 1, 1f)); Alpha(rp, 0.1f, 0.5f);
             return g;
         }
 
@@ -678,59 +837,101 @@ namespace KemoNeon.EditorTools
         static GameObject DomainField(Transform parent, string name, Color c, float dur)
         {
             var g = Group(parent, name, avatarT.position, avatarT.rotation);
-            var pool = PS(g, "Pool", "KN_Glow", P(new Vector3(0, 0.02f, 0)), avatarT.rotation, false, true); Render(pool, ParticleSystemRenderMode.HorizontalBillboard);
-            Bursts(pool, new[] { 0f }, 1); Life(pool, dur); Size(pool, 20f); Col(pool, new Color(0.22f, 0f, 0.03f, 0.9f)); Grow(pool, C(0, 0f, 0.12f, 1f, 1, 1f)); Alpha(pool, 0f, 0.9f);
+            var pool = PS(g, "Pool", "KN_Glow", P(new Vector3(0, 0.02f, 0)), avatarT.rotation, false, true); Render(pool, ParticleSystemRenderMode.HorizontalBillboard); Fudge(pool, 70f);
+            Bursts(pool, new[] { 0f }, 1); Life(pool, dur); Size(pool, 22f); Col(pool, new Color(0.22f, 0f, 0.03f, 0.9f)); Grow(pool, C(0, 0f, 0.12f, 1f, 1, 1f)); Alpha(pool, 0f, 0.9f);
             var sh = PS(g, "Shock", "Ring_Shockwave2", P(new Vector3(0, 0.08f, 0)), avatarT.rotation); Render(sh, ParticleSystemRenderMode.HorizontalBillboard);
-            Bursts(sh, new[] { 0f, 0.12f }, 1); Life(sh, 1.1f); Size(sh, 26f); Col(sh, c); Grow(sh, C(0, 0.02f, 1, 1f)); Alpha(sh, 0f, 0.3f);
-            var wall = PS(g, "Wave", "Ring_InnerOuterGlow", P(new Vector3(0, 1.2f, 0)), avatarT.rotation); Bursts(wall, new[] { 0f }, 1); Life(wall, 0.7f); Size(wall, 18f); Col(wall, c);
+            Bursts(sh, new[] { 0f, 0.12f }, 1); Life(sh, 1.1f); Size(sh, 28f); Col(sh, c); Grow(sh, C(0, 0.02f, 1, 1f)); Alpha(sh, 0f, 0.3f);
+            var wall = PS(g, "Wave", "Ring_InnerOuterGlow", P(new Vector3(0, 1.2f, 0)), avatarT.rotation); Bursts(wall, new[] { 0f }, 1); Life(wall, 0.7f); Size(wall, 20f); Col(wall, c);
             Grow(wall, C(0, 0.05f, 1, 1f)); Alpha(wall, 0f, 0.3f);
-            var fl = PS(g, "Flash", "StarImpactFlare", P(new Vector3(0, 1.1f, 0.4f)), avatarT.rotation); Bursts(fl, new[] { 0f }, 1); Life(fl, 0.5f); Size(fl, 7f); Col(fl, c); RandRot(fl); Alpha(fl, 0f, 0.3f);
+            var fl = PS(g, "Flash", "StarImpactFlare", P(new Vector3(0, 1.1f, 0.4f)), avatarT.rotation); Bursts(fl, new[] { 0f }, 1); Life(fl, 0.5f); Size(fl, 8f); Col(fl, c); RandRot(fl); Alpha(fl, 0f, 0.3f);
+            var rays = PS(g, "FlashRays", "Impact_Lightrays", P(new Vector3(0, 1.1f, 0.4f)), avatarT.rotation); Bursts(rays, new[] { 0f }, 1); Life(rays, 0.6f); Size(rays, 12f); Col(rays, c); RandRot(rays); Grow(rays, C(0, 0.3f, 1, 1.3f)); Alpha(rays, 0f, 0.4f);
             var cuts = PS(g, "GroundCuts", "KN_SlashLine", P(new Vector3(0, 0.04f, 0)), Quaternion.LookRotation(Up, Fwd), true);
-            Render(cuts, ParticleSystemRenderMode.HorizontalBillboard); { var e = cuts.emission; e.rateOverTime = 14f; var m = cuts.main; m.loop = true; m.duration = 1f; m.startDelay = 0.4f; m.maxParticles = 200; }
-            Shape(cuts, ParticleSystemShapeType.Circle, 8f, 0, null, 0.75f);
-            { var m = cuts.main; m.startSize3D = true; m.startSizeX = new ParticleSystem.MinMaxCurve(0.15f, 0.3f); m.startSizeY = new ParticleSystem.MinMaxCurve(1.5f, 3.5f); m.startSizeZ = 1f; }
+            Render(cuts, ParticleSystemRenderMode.HorizontalBillboard); { var e = cuts.emission; e.rateOverTime = 18f; var m = cuts.main; m.loop = true; m.duration = 1f; m.startDelay = 0.4f; m.maxParticles = 200; }
+            Shape(cuts, ParticleSystemShapeType.Circle, 9f, 0, null, 0.75f);
+            { var m = cuts.main; m.startSize3D = true; m.startSizeX = new ParticleSystem.MinMaxCurve(0.15f, 0.3f); m.startSizeY = new ParticleSystem.MinMaxCurve(1.5f, 4f); m.startSizeZ = 1f; }
             Life(cuts, 2f, 3f); Col(cuts, c, Color.Lerp(c, Color.white, 0.4f)); RandRot(cuts); Alpha(cuts, 0f, 0.6f);
-            var em = PS(g, "Embers", "KN_Glow", P(new Vector3(0, 0.1f, 0)), Quaternion.LookRotation(Up, Fwd), true); Loop(em, 50);
-            Shape(em, ParticleSystemShapeType.Cone, 8f, 0f, null, 1f); Speed(em, 0.5f, 2f); Life(em, 1.5f, 3f); Size(em, 0.05f, 0.14f); Col(em, c, new Color(1f, 0.5f, 0.3f)); Alpha(em, 0.1f, 0.6f);
+            var em = PS(g, "Embers", "KN_Glow", P(new Vector3(0, 0.1f, 0)), Quaternion.LookRotation(Up, Fwd), true); Loop(em, 60);
+            Shape(em, ParticleSystemShapeType.Cone, 9f, 0f, null, 1f); Speed(em, 0.5f, 2.2f); Life(em, 1.5f, 3f); Size(em, 0.05f, 0.15f); Col(em, c, new Color(1f, 0.5f, 0.3f)); Alpha(em, 0.1f, 0.6f);
             return g;
         }
 
-        // ---- 空間切断: one giant diagonal cut through space, a void opening inside it, echo cuts, shards, a split along the ground
-        static GameObject WorldCut(Transform parent, string name, Vector3 p, Color c)
+        // ---- domain finale: cuts radiating in every direction, a huge flash and ground shock
+        static GameObject DomainFinale(Transform parent, string name, Color c)
+        {
+            var g = Group(parent, name, P(new Vector3(0, 1.2f, 0)), avatarT.rotation);
+            var ra = PS(g, "Radial", "Spark_1", true); Bursts(ra, new[] { 0f, 0.12f }, 90); Shape(ra, ParticleSystemShapeType.Sphere, 0.5f); Speed(ra, 25f, 45f);
+            Life(ra, 0.2f, 0.45f); Size(ra, 0.08f, 0.16f); Col(ra, Color.white, c); Stretch(ra, 0.05f, 10f); { var m = ra.main; m.maxParticles = 300; }
+            var ln = PS(g, "Lines", "KN_SlashLine", true); ln.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("KN_SlashLine", false, true);
+            Bursts(ln, new[] { 0.02f, 0.1f, 0.2f }, 10); Shape(ln, ParticleSystemShapeType.Sphere, 7f, 0, null, 0.6f); Life(ln, 0.2f, 0.4f); Col(ln, Color.white, c); RandRot(ln); Alpha(ln, 0f, 0.4f);
+            { var m = ln.main; m.startSize3D = true; m.startSizeX = new ParticleSystem.MinMaxCurve(0.3f, 0.6f); m.startSizeY = new ParticleSystem.MinMaxCurve(6f, 13f); m.startSizeZ = 1f; }
+            var fl = PS(g, "Flash", "StarImpactFlare"); Bursts(fl, new[] { 0f }, 1); Life(fl, 0.5f); Size(fl, 14f); Col(fl, Color.Lerp(c, Color.white, 0.3f)); RandRot(fl); Alpha(fl, 0f, 0.3f);
+            var sh = PS(g, "Shock", "Ring_Shockwave2", P(new Vector3(0, 0.08f, 0)), avatarT.rotation); Render(sh, ParticleSystemRenderMode.HorizontalBillboard);
+            Bursts(sh, new[] { 0f }, 1); Life(sh, 0.9f); Size(sh, 32f); Col(sh, c); Grow(sh, C(0, 0.03f, 1, 1f)); Alpha(sh, 0f, 0.3f);
+            return g;
+        }
+
+        // ---- 空間切断, before the cut: hairline cracks in the air, energy pulled into the spot, dark distortion
+        static GameObject WorldCutPre(Transform parent, string name, Vector3 p, Color c)
         {
             var g = Group(parent, name, P(p), FwdRot);
-            const float Deg = 28f;
-            void Line(string n, Material mat, float w, float len, Color col, float life, AnimationCurve width, float delay = 0f)
+            var cr = PS(g, "Cracks", "KN_SlashLine", true); cr.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("KN_SlashLine", false, true);
+            Loop(cr, 18); Shape(cr, ParticleSystemShapeType.Sphere, 1.4f); Life(cr, 0.05f, 0.12f); Col(cr, Color.white, c); RandRot(cr);
+            { var m = cr.main; m.startSize3D = true; m.startSizeX = new ParticleSystem.MinMaxCurve(0.03f, 0.07f); m.startSizeY = new ParticleSystem.MinMaxCurve(0.5f, 1.8f); m.startSizeZ = 1f; }
+            var su = PS(g, "Suck", "Spark_1"); Loop(su, 70); Shape(su, ParticleSystemShapeType.Sphere, 2.8f, 0, null, 0.1f); Speed(su, -7f); Life(su, 0.38f);
+            Size(su, 0.05f, 0.1f); Col(su, c, Color.white); Stretch(su, 0.06f, 2f); Alpha(su, 0.3f, 1f);
+            var dk = PS(g, "Distort", "KN_Glow", false, true); Fudge(dk, 20f); Loop(dk, 5); Shape(dk, ParticleSystemShapeType.Sphere, 0.8f); Life(dk, 0.4f, 0.7f); Size(dk, 1f, 2.2f);
+            Col(dk, InkCol); Alpha(dk, 0.3f, 0.6f);
+            var co = PS(g, "Core", "KN_Glow"); Loop(co, 14); Life(co, 0.1f, 0.2f); Size(co, 0.5f, 1.0f); Col(co, Color.Lerp(c, Color.white, 0.3f));
+            return g;
+        }
+
+        // ---- 空間切断: two giant cuts through space (red glow, a black gap opening, white edge, red rims), the space shattering, a split along the ground
+        static GameObject WorldCut(Transform parent, string name, Vector3 p, Color c)
+        {
+            var g = Group(parent, name, P(p), FwdRot); var pos = P(p);
+            var open = C(0, 0.02f, 0.05f, 1f, 1, 1f);
+            foreach (var (n, deg, t, len, s) in new[] { ("1", 28f, 0f, 34f, 1f), ("2", -40f, 0.2f, 24f, 0.75f) })
             {
-                var ps = PS(g, n, "KN_SlashLine"); ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = mat;
-                Bursts(ps, new[] { delay }, 1); Life(ps, life); Col(ps, col);
-                { var m = ps.main; m.startSize3D = true; m.startSizeX = w; m.startSizeY = len; m.startSizeZ = 1f; m.startRotation = Deg * Mathf.Deg2Rad; }
-                var so = ps.sizeOverLifetime; so.enabled = true; so.separateAxes = true;
-                so.x = new ParticleSystem.MinMaxCurve(1f, width); so.y = new ParticleSystem.MinMaxCurve(1f, C(0, 0.02f, 0.05f, 1f, 1, 1f)); so.z = new ParticleSystem.MinMaxCurve(1f, C(0, 1, 1, 1));
+                LinePS(g, "Glow" + n, pos, Mat("KN_SlashLine"), c, 3.6f * s, len, deg, t, 1.6f, C(0, 1f, 0.15f, 1f, 1, 0f), open, 40f);
+                LinePS(g, "Rim" + n, pos, Mat("KN_SlashLine", false, true), c, 2.1f * s, len * 0.92f, deg, t + 0.08f, 1.5f, C(0, 0.3f, 0.2f, 1f, 1, 0.2f), open, 40f);
+                LinePS(g, "Void" + n, pos, InkMat("KN_SlashLine"), InkCol, 1.2f * s, len * 0.9f, deg, t + 0.05f, 1.6f, C(0, 0f, 0.12f, 0.5f, 0.35f, 1f, 0.75f, 0.9f, 1, 0f), open, 20f);
+                LinePS(g, "Edge" + n, pos, Mat("KN_SlashLine", false, true), Color.white, 0.9f * s, len * 0.95f, deg, t, 1.2f, C(0, 0.6f, 0.08f, 1.3f, 0.5f, 0.7f, 1, 0f), open);
             }
-            Line("Glow", Mat("KN_SlashLine"), 3.2f, 34f, c, 1.4f, C(0, 1f, 0.15f, 1f, 1, 0f));
-            Line("Edge", Mat("KN_SlashLine", false, true), 0.9f, 32f, Color.white, 1.3f, C(0, 0.6f, 0.08f, 1.2f, 0.6f, 0.9f, 1, 0f));
-            Line("Void", Mat("KN_SlashLine", true), 0.5f, 30f, new Color(0f, 0f, 0f, 1f), 1.3f, C(0, 0f, 0.1f, 0.4f, 0.4f, 1f, 1, 0f), 0.04f);
             var echo = PS(g, "Echoes", "KN_SlashLine"); echo.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("KN_SlashLine", false, true);
-            echo.emission.SetBursts(new[] { new ParticleSystem.Burst(0.06f, 2), new ParticleSystem.Burst(0.14f, 2), new ParticleSystem.Burst(0.24f, 2) }); { var m = echo.main; m.duration = 0.4f; }
-            { var sh = echo.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(3.5f, 0.1f, 1.5f); }
+            echo.emission.SetBursts(new[] { new ParticleSystem.Burst(0.06f, 2), new ParticleSystem.Burst(0.14f, 2), new ParticleSystem.Burst(0.24f, 2), new ParticleSystem.Burst(0.34f, 2) }); { var m = echo.main; m.duration = 0.4f; }
+            { var sh = echo.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(4f, 0.1f, 1.5f); }
             Life(echo, 0.35f, 0.6f); Col(echo, Color.white, c);
-            { var m = echo.main; m.startSize3D = true; m.startSizeX = new ParticleSystem.MinMaxCurve(0.2f, 0.4f); m.startSizeY = new ParticleSystem.MinMaxCurve(12f, 22f); m.startSizeZ = 1f; m.startRotation = new ParticleSystem.MinMaxCurve((Deg - 6f) * Mathf.Deg2Rad, (Deg + 6f) * Mathf.Deg2Rad); }
+            { var m = echo.main; m.startSize3D = true; m.startSizeX = new ParticleSystem.MinMaxCurve(0.2f, 0.45f); m.startSizeY = new ParticleSystem.MinMaxCurve(12f, 24f); m.startSizeZ = 1f; m.startRotation = new ParticleSystem.MinMaxCurve(22f * Mathf.Deg2Rad, 34f * Mathf.Deg2Rad); }
             Alpha(echo, 0f, 0.3f);
-            var fl = PS(g, "Flash", "StarImpactFlare"); Bursts(fl, new[] { 0f }, 1); Life(fl, 0.35f); Size(fl, 9f); Col(fl, Color.white); RandRot(fl); Alpha(fl, 0f, 0.2f);
-            var sh2 = PS(g, "Shock", "Ring_Shockwave2"); Bursts(sh2, new[] { 0.02f }, 1); Life(sh2, 0.7f); Size(sh2, 12f); Col(sh2, c); Grow(sh2, C(0, 0.05f, 1, 1f)); Alpha(sh2, 0f, 0.3f);
+            var fl = PS(g, "Flash", "StarImpactFlare"); Bursts(fl, new[] { 0f, 0.2f }, 1); Life(fl, 0.35f); Size(fl, 10f); Col(fl, Color.white); RandRot(fl); Alpha(fl, 0f, 0.2f);
+            var rays = PS(g, "Rays", "Impact_Lightrays"); Bursts(rays, new[] { 0.02f }, 1); Life(rays, 0.6f); Size(rays, 16f); Col(rays, c); RandRot(rays); Grow(rays, C(0, 0.3f, 1, 1.2f)); Alpha(rays, 0f, 0.4f);
+            var sh2 = PS(g, "Shock", "Ring_Shockwave2"); Bursts(sh2, new[] { 0.02f, 0.22f }, 1); Life(sh2, 0.7f); Size(sh2, 14f); Col(sh2, c); Grow(sh2, C(0, 0.05f, 1, 1f)); Alpha(sh2, 0f, 0.3f);
             var sd = PS(g, "Shards", "GlassShards_Pickbook", true); sd.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("GlassShards_Pickbook", false, true);
             Bursts(sd, new[] { 0.05f }, 45); Sheet(sd, 2, 2, true);
-            { var sh = sd.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(0.4f, 12f, 0.4f); sh.rotation = new Vector3(0, 0, Deg); }
+            { var sh = sd.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(0.4f, 12f, 0.4f); sh.rotation = new Vector3(0, 0, 28f); }
             Speed(sd, 0.5f, 1.5f); Life(sd, 1.2f, 2f); Size(sd, 0.2f, 0.7f); Col(sd, Color.white, Color.Lerp(c, Color.white, 0.4f)); RandRot(sd); Spin(sd, -200f, 200f);
             { var v = sd.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.Local; v.x = new ParticleSystem.MinMaxCurve(-3f, 3f); v.y = new ParticleSystem.MinMaxCurve(-1f, 1f); v.z = new ParticleSystem.MinMaxCurve(-1f, 3f); }
             Drag(sd, 1.2f); Alpha(sd, 0f, 0.6f);
+            // the space around the cut shatters a moment later
+            var sa = PS(g, "Shatter", "GlassShards_Pickbook", true); sa.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("GlassShards_Pickbook", false, true);
+            Bursts(sa, new[] { 0.5f }, 110); Sheet(sa, 2, 2, true); { var m = sa.main; m.maxParticles = 200; }
+            { var sh = sa.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(11f, 7f, 0.3f); }
+            Speed(sa, 0f); Life(sa, 1.4f, 2.4f); Size(sa, 0.25f, 1.0f); Col(sa, Color.white, Color.Lerp(c, Color.white, 0.5f)); RandRot(sa); Spin(sa, -300f, 300f); Gravity(sa, 0.9f);
+            { var v = sa.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.Local; v.x = new ParticleSystem.MinMaxCurve(-4f, 4f); v.y = new ParticleSystem.MinMaxCurve(-1f, 4f); v.z = new ParticleSystem.MinMaxCurve(-3f, 5f); }
+            Drag(sa, 0.6f); Alpha(sa, 0f, 0.6f);
+            var sf = PS(g, "ShatterFlash", "StarImpactFlare"); Bursts(sf, new[] { 0.5f }, 1); Life(sf, 0.4f); Size(sf, 12f); Col(sf, Color.Lerp(c, Color.white, 0.5f)); RandRot(sf); Alpha(sf, 0f, 0.25f);
+            var ss = PS(g, "ShatterSparks", "Spark_1", true); Bursts(ss, new[] { 0.5f }, 120); { var sh = ss.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(10f, 6f, 0.3f); }
+            Speed(ss, 2f, 9f); Life(ss, 0.3f, 0.8f); Size(ss, 0.05f, 0.12f); Col(ss, c, Color.white); Stretch(ss, 0.05f, 2.5f); Gravity(ss, 0.8f); { var m = ss.main; m.maxParticles = 200; }
             // split along the ground from the caster forward
             var gs = MeshPS(g, "GroundSplit", "KN_SlashLine", "Quad", avatarT.TransformPoint(new Vector3(0, 0.04f, 7f)), FwdRot * Quaternion.Euler(90f, 0, 0), new Vector3(0.9f, 14f, 1f));
             gs.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mat("KN_SlashLine", false, true);
             Bursts(gs, new[] { 0f }, 1); Life(gs, 2.4f); Col(gs, Color.Lerp(c, Color.white, 0.3f));
             { var so = gs.sizeOverLifetime; so.enabled = true; so.separateAxes = true; so.x = new ParticleSystem.MinMaxCurve(1f, C(0, 0.2f, 0.1f, 1f, 1, 0.6f)); so.y = new ParticleSystem.MinMaxCurve(1f, C(0, 0.05f, 0.1f, 1f, 1, 1f)); so.z = new ParticleSystem.MinMaxCurve(1f, C(0, 1, 1, 1)); }
             Alpha(gs, 0f, 0.6f);
+            var gd = PS(g, "GroundDust", "Smoke_DissipateFlipbook", avatarT.TransformPoint(new Vector3(0, 0.2f, 7f)), FwdRot, true, true); Fudge(gd, 50f);
+            Bursts(gd, new[] { 0.03f }, 24); { var sh = gd.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(0.6f, 0.1f, 13f); }
+            { var v = gd.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.Local; v.x = new ParticleSystem.MinMaxCurve(-2.5f, 2.5f); v.y = new ParticleSystem.MinMaxCurve(1f, 3f); v.z = new ParticleSystem.MinMaxCurve(0f, 0f); }
+            Life(gd, 0.9f, 1.5f); Size(gd, 1.2f, 2.2f); Col(gd, MistCol, new Color(0.15f, 0.02f, 0.04f, 0.5f)); Sheet(gd, 4, 4, false); RandRot(gd); Drag(gd, 2.5f); Grow(gd, C(0, 0.5f, 1, 1.4f));
             return g;
         }
 
@@ -891,35 +1092,82 @@ namespace KemoNeon.EditorTools
             {
                 var s = S("Kai"); var c = s.color;
                 s.On(chargeL, 0.05f, 1.1f);
-                s.On(SlashFly(st, "Kai_Slashes", new Vector3(0.04f, 1.17f, 0.62f), c, new[] { 0f, 0.28f, 0.56f }, 18f, 7f), 0.38f);
+                s.On(SlashFly(st, "Kai_Slashes", new Vector3(0.04f, 1.17f, 0.62f), c, new[] { 0f, 0.28f, 0.56f }, new[] { 62f, 118f, 90f }, 22f, 8f), 0.38f);
             }
             {
                 var s = S("Rensa"); var c = s.color;
                 s.On(chargeR, 0.3f, 1.78f); s.On(chargeL, 2.45f, 3.55f);
-                s.On(SlashFly(st, "Rensa_Open", new Vector3(-0.04f, 1.06f, 0.62f), c, new[] { 0f }, 16f, 2.6f), 1.75f);
-                s.On(SlashStorm(st, "Rensa_Storm", new Vector3(0f, 1.1f, 2.9f), c, 1.1f, 30f, 1.2f, 2.8f), 1.85f, 3.6f);
-                s.On(CrossCut(st, "Rensa_Final", new Vector3(0f, 1.15f, 2.9f), c, 1f), 3.55f);
+                s.On(SlashFly(st, "Rensa_Open", new Vector3(-0.04f, 1.06f, 0.62f), c, new[] { 0f }, new[] { 72f }, 16f, 2.6f, 1.2f), 1.75f);
+                s.On(Whirl(st, "Rensa_Whirl", c, new[] { 0f, 0.45f, 0.9f, 1.3f }), 1.75f, 3.6f);
+                s.On(SlashStorm(st, "Rensa_Storm", new Vector3(0f, 1.1f, 2.9f), c, 1.3f, 55f, 1.3f, 3.2f), 1.85f, 3.6f);
+                s.On(CrossCut(st, "Rensa_Final", new Vector3(0f, 1.15f, 2.9f), c, 1.25f), 3.55f);
+                s.On(CutBurst(st, "Rensa_After", new Vector3(0f, 1.15f, 2.9f), c, new[] { 0.35f, 0.5f, 0.62f }, 1.4f), 3.55f);
             }
             {
                 var s = S("Domain"); var c = s.color; float dur = s.len - 1.55f + Tail;
                 s.On(chargeL, 0.45f, 1.5f); s.On(chargeR, 0.45f, 1.5f);
+                s.On(DomainSky(gt, "Domain_Sky", c, dur), 1.55f);
                 s.On(DomainField(gt, "Domain_Field", c, dur), 1.55f);
-                var shrine = Shrine(gt, "Domain_Shrine", new Vector3(0f, 0f, -5f));
+                var shrine = Shrine(gt, "Domain_Shrine", new Vector3(0f, 0f, -5f), c);
                 s.On(shrine, 1.55f);
                 s.scale[shrine] = C(0f, 0.01f, 1.55f, 0.01f, 1.75f, 0.35f, 2.4f, 1f, s.len, 1f, s.len + 0.4f, 0.01f);
-                s.On(SlashStorm(gt, "Domain_Storm", new Vector3(0f, 1.2f, 0f), c, 7.5f, 60f, 1.5f, 4f, 0.55f), 2.0f, s.len + 0.3f);
-                s.On(CrossCut(st, "Domain_Final", new Vector3(0f, 1.1f, 2.6f), c, 1.5f), 4.42f);
+                s.On(SlashStorm(gt, "Domain_Storm", new Vector3(0f, 1.2f, 0f), c, 7.5f, 70f, 1.5f, 4f, 0.55f), 2.0f, s.len + 0.3f);
+                s.On(SlashStorm(gt, "Domain_Giant", new Vector3(0f, 2.5f, 0f), c, 9f, 9f, 4f, 9f, 0.4f), 2.3f, s.len);
+                s.On(CrossCut(st, "Domain_Final", new Vector3(0f, 1.1f, 2.6f), c, 1.6f), 4.42f);
+                s.On(DomainFinale(gt, "Domain_Finale", c), 4.42f);
             }
             {
-                var s = S("WorldCut"); var c = s.color;
+                var s = S("WorldCut"); var c = s.color; var target = new Vector3(0f, 1.3f, 3.4f);
                 s.On(chargeL, 0.8f, 2.0f);
-                s.On(WorldCut(gt, "WorldCut_Cut", new Vector3(0f, 1.3f, 3.4f), c), 2.0f);
+                s.On(WorldCutPre(gt, "WorldCut_Pre", target, c), 0.9f, 2.05f);
+                s.On(WorldCut(gt, "WorldCut_Cut", target, c), 2.0f);
             }
-            foreach (var s in Timeline) { s.On(aura, 0f, s.len); s.scale[aura] = C(0f, 0f, 0.3f, 1f, s.len - 0.35f, 1f, s.len, 0f); }
+
+            // ---- sound effects: one AudioSource per clip, played by switching its object on (playOnAwake)
+            var sfxRoot = Group(fxRoot.transform, "Sfx", P(new Vector3(0, 1.2f, 0.3f)), avatarT.rotation);
+            var sfxObjs = new Dictionary<string, GameObject>();
+            void Snd(string key, string file, float t, float vol = 0.7f, float until = -1f)
+            {
+                var s = S(key);
+                if (!sfxObjs.TryGetValue(file, out var o))
+                {
+                    o = new GameObject(file.Replace("SFX_Vefects_", "")); o.transform.SetParent(sfxRoot.transform, false);
+                    var a = o.AddComponent<AudioSource>(); a.clip = SfxClip(file); a.playOnAwake = true; a.loop = until > 0f; a.volume = vol;
+                    a.spatialBlend = 1f; a.dopplerLevel = 0f; a.rolloffMode = AudioRolloffMode.Logarithmic; a.minDistance = 2f; a.maxDistance = 30f;
+                    AddSpatial(o);
+                    sfxObjs[file] = o;
+                }
+                float len = o.GetComponent<AudioSource>().clip.length;
+                s.On(o, t, Mathf.Min(until > 0f ? until : t + len + 0.05f, s.len + Tail));
+            }
+            const string MA = "SFX_Vefects_Stylized_Magic_Attack_", SL = "SFX_Vefects_Stylized_Slash_", AN = "SFX_Vefects_Anime_Stylized_";
+            Snd("Arcane", MA + "Void_Cast", 0.3f); Snd("Arcane", MA + "Void_Projectile", 1.78f); Snd("Arcane", "SFX_Vefects_Flipbook_Explosion_Magic_01", 3.55f);
+            Snd("Frost", MA + "Ice_Cast_02", 0.05f); Snd("Frost", MA + "Ice_Projectile", 0.38f); Snd("Frost", MA + "Ice_Hit", 0.85f);
+            Snd("Lightning", AN + "Lightning_Cast", 0.55f); Snd("Lightning", AN + "Lightning_Launch", 1.45f); Snd("Lightning", "SFX_Vefects_Zap_Medium_02", 2.0f);
+            Snd("Ray", MA + "Sound_Cast", 0.4f); Snd("Ray", "SFX_Vefects_Space_Laser_Shot", 0.9f); Snd("Ray", "SFX_Vefects_Space_Laser_Loop", 0.95f, 0.6f, 3.3f);
+            Snd("Ray", "SFX_Vefects_Flipbook_Explosion_Magic_02", 4.3f);
+            Snd("Nova", MA + "Fire_Cast", 0.45f); Snd("Nova", AN + "FireBall_Cast", 1.55f); Snd("Nova", "SFX_Vefects_Explosion_Hellfire", 4.42f);
+            Snd("Thunder", MA + "Electric_Cast", 0.9f); Snd("Thunder", AN + "Lightning_Hit", 2.02f); Snd("Thunder", "SFX_Vefects_Explosion_Electric", 2.04f);
+            Snd("Boost", AN + "Buff_Cast", 0.4f); Snd("Boost", "SFX_Vefects_Level_Up_02", 2.5f);
+            Snd("Kai", SL + "Dark", 0.38f); Snd("Kai", SL + "Void", 0.66f); Snd("Kai", SL + "Generic", 0.94f); Snd("Kai", "SFX_Vefects_Flipbook_Slash_Classic", 0.75f);
+            Snd("Rensa", MA + "Void_Cast", 0.3f); Snd("Rensa", SL + "Circle_Dark", 1.75f); Snd("Rensa", SL + "Dark", 2.1f); Snd("Rensa", SL + "Circle_Void", 2.5f);
+            Snd("Rensa", SL + "Void", 2.9f); Snd("Rensa", SL + "Generic", 3.25f); Snd("Rensa", "SFX_Vefects_Explosion_Black", 3.55f); Snd("Rensa", SL + "Circle_Generic", 3.6f);
+            Snd("Domain", MA + "Dark_Cast", 0.45f); Snd("Domain", "SFX_Vefects_Dark_Portal_Fade_In_01", 1.55f); Snd("Domain", SL + "Circle_Dark", 2.1f);
+            Snd("Domain", SL + "Dark", 2.7f); Snd("Domain", SL + "Void", 3.3f); Snd("Domain", SL + "Circle_Void", 3.85f);
+            Snd("Domain", "SFX_Vefects_Explosion_Black", 4.42f); Snd("Domain", SL + "Circle_Generic", 4.45f);
+            Snd("WorldCut", MA + "Void_Cast", 0.9f); Snd("WorldCut", SL + "Void", 2.0f); Snd("WorldCut", "SFX_Vefects_Explosion_Black", 2.05f);
+            Snd("WorldCut", "SFX_Vefects_Space_Shield_Broken", 2.45f);
+
+            var cursed = CursedAura(st, Red);
+            foreach (var s in Timeline)
+            {
+                var a = s.menu == "伏魔御厨子" ? cursed : aura;
+                s.On(a, 0f, s.len); s.scale[a] = C(0f, 0f, 0.3f, 1f, s.len - 0.35f, 1f, s.len, 0f);
+            }
 
             var groups = fxRoot.GetComponentsInChildren<Transform>(true)
-                .Where(t => t.parent == spell.transform || t.parent == ground.transform || t.parent == fxRoot.transform)
-                .Select(t => t.gameObject).Where(g => g != spell && g != ground).ToList();
+                .Where(t => t.parent == spell.transform || t.parent == ground.transform || t.parent == fxRoot.transform || t.parent == sfxRoot.transform)
+                .Select(t => t.gameObject).Where(g => g != spell && g != ground && g != sfxRoot).ToList();
             foreach (var g in groups) g.SetActive(false);
             groupPath = groups.ToDictionary(g => g, g => Rel(g.transform));
             foreach (var s in Timeline)
@@ -935,6 +1183,7 @@ namespace KemoNeon.EditorTools
             fx.RemoveLayer(0);
             fx.AddParameter(SpellParam, AnimatorControllerParameterType.Int);
             fx.AddParameter(LocoParam, AnimatorControllerParameterType.Float);
+            fx.AddParameter(new AnimatorControllerParameter { name = SfxParam, type = AnimatorControllerParameterType.Bool, defaultBool = true });
 
             AnimationClip Clip2(string name, Action<AnimationClip> fill) { var c = new AnimationClip { name = name }; fill(c); return Save(c, $"{Dir}/Anim/{name}.anim"); }
             void Tint(AnimationClip c, GameObject g, Color col2, float end)
@@ -996,6 +1245,17 @@ namespace KemoNeon.EditorTools
                 var hl = new AnimatorControllerLayer { name = "KN Mage Lift", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Mage Lift" } };
                 AssetDatabase.AddObjectToAsset(hl.stateMachine, fx); fx.AddLayer(hl);
                 var hs = hl.stateMachine.AddState("Lift", new Vector3(300, 0, 0)); hs.motion = tree; hs.writeDefaultValues = false; hl.stateMachine.defaultState = hs;
+            }
+            // sound on/off: the Sfx container is switched by KN_MageSfx (the spell clips only switch its children)
+            {
+                var on = Clip2("KN_MageFX_SfxOn", c => c.SetCurve(Rel(sfxRoot.transform), typeof(GameObject), "m_IsActive", AnimationCurve.Constant(0, 1f / 60f, 1f)));
+                var off = Clip2("KN_MageFX_SfxOff", c => c.SetCurve(Rel(sfxRoot.transform), typeof(GameObject), "m_IsActive", AnimationCurve.Constant(0, 1f / 60f, 0f)));
+                var sl = new AnimatorControllerLayer { name = "KN Mage Sfx", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Mage Sfx" } };
+                AssetDatabase.AddObjectToAsset(sl.stateMachine, fx); fx.AddLayer(sl);
+                var sOn = sl.stateMachine.AddState("On", new Vector3(300, 0, 0)); sOn.motion = on; sOn.writeDefaultValues = false; sl.stateMachine.defaultState = sOn;
+                var sOff = sl.stateMachine.AddState("Off", new Vector3(300, 80, 0)); sOff.motion = off; sOff.writeDefaultValues = false;
+                var a1 = sOn.AddTransition(sOff); a1.hasExitTime = false; a1.duration = 0; a1.AddCondition(AnimatorConditionMode.IfNot, 0, SfxParam);
+                var a2 = sOff.AddTransition(sOn); a2.hasExitTime = false; a2.duration = 0; a2.AddCondition(AnimatorConditionMode.If, 0, SfxParam);
             }
             EditorUtility.SetDirty(fx);
 
@@ -1113,6 +1373,7 @@ namespace KemoNeon.EditorTools
             {
                 new ParameterConfig { nameOrPrefix = LocoParam, syncType = ParameterSyncType.Float, defaultValue = 0, saved = true },
                 new ParameterConfig { nameOrPrefix = SpellParam, syncType = ParameterSyncType.Int, defaultValue = 0, saved = false },
+                new ParameterConfig { nameOrPrefix = SfxParam, syncType = ParameterSyncType.Bool, defaultValue = 1, saved = true },
             };
 
             // ---- menu + icons
@@ -1144,10 +1405,12 @@ namespace KemoNeon.EditorTools
                 Item(s.menu == "伏魔御厨子" ? sukuna.transform : spellMenu.transform, s.label, SpellParam, i + 1, Icon("Spell_" + s.key, s.iconTex, s.iconRect, s.color));
             }
 
+            Item(root.transform, "効果音", SfxParam, 1, Icon("Sfx", "Ring_Shockwave2", new Rect(0, 0, 1, 1), new Color(0.85f, 0.85f, 0.95f)));
+
             SharedPaths = shared.Select(g => (groupPath[g], Timeline.Select(x => x.key).ToList())).ToList();
             AssetDatabase.SaveAssets();
             int systems = fxRoot.GetComponentsInChildren<ParticleSystem>(true).Length;
-            return $"mage: spells={Timeline.Count} effectGroups={groups.Count} particleSystems={systems} clips={clips.Count} humanoid={clips.Values.All(c => c.humanMotion)}";
+            return $"mage: spells={Timeline.Count} effectGroups={groups.Count} particleSystems={systems} sounds={sfxObjs.Count} clips={clips.Count} humanoid={clips.Values.All(c => c.humanMotion)}";
         }
 
         // ------------------------------------------------------------------ icons: tinted effect texture on a dark glowing disc
