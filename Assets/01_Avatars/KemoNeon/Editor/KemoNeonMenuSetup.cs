@@ -394,8 +394,11 @@ namespace KemoNeon.EditorTools
                 }
             }
 
+            // touch reactions (child of the menu root -> merged after the expression layers, listed inside this menu)
+            var touch = KemoNeonTouchSetup.Build(avatar, root.transform, managed);
+
             AssetDatabase.SaveAssets();
-            return $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
+            return touch + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
         }
     }
 }
