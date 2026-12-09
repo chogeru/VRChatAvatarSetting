@@ -48,18 +48,20 @@ namespace KemoNeon.EditorTools
             new Exp("照れ", true, "Fcl_EYE_Joy", 45, "Fcl_MTH_Small", 45, "Fcl_BRW_Sorrow", 40, "@blush", 1.0f),
         };
 
-        // hue wheel for the line colour (first entry = default neon green)
-        static readonly (string name, Color c)[] LineColors =
+        // line colour: hue radial starts at neon green; default saturation 0.7 reproduces the original green
+        const float HueStart = 0.333f;
+        const int HueSteps = 12;
+        const float DefaultSat = 0.7f;
+
+        // custom face sliders (radial puppets): parameter, menu label, blendshape ("@blush" = cheek colour layer)
+        static readonly (string param, string label, string shape)[] FaceSliders =
         {
-            ("Green", new Color(0.30f, 1.00f, 0.32f)),
-            ("Cyan", new Color(0.20f, 0.95f, 1.00f)),
-            ("Blue", new Color(0.25f, 0.45f, 1.00f)),
-            ("Purple", new Color(0.70f, 0.30f, 1.00f)),
-            ("Pink", new Color(1.00f, 0.30f, 0.80f)),
-            ("Red", new Color(1.00f, 0.22f, 0.25f)),
-            ("Orange", new Color(1.00f, 0.55f, 0.15f)),
-            ("Yellow", new Color(1.00f, 0.95f, 0.25f)),
-            ("White", new Color(1.00f, 1.00f, 1.00f)),
+            ("KN_F_Blush", "頬染め", "@blush"),
+            ("KN_F_EyeClose", "目を閉じる", "Fcl_EYE_Close"),
+            ("KN_F_EyeJoy", "にっこり目", "Fcl_EYE_Joy"),
+            ("KN_F_Smile", "口角", "Fcl_MTH_Fun"),
+            ("KN_F_BrowAngry", "怒り眉", "Fcl_BRW_Angry"),
+            ("KN_F_BrowSad", "困り眉", "Fcl_BRW_Sorrow"),
         };
 
         static void EnsureDir(string path)
@@ -100,15 +102,41 @@ namespace KemoNeon.EditorTools
                 clips.Add(SaveAsset(clip, $"{Dir}/Clips/KN_Exp_{i:00}.anim"));
             }
 
-            // ---------------- line colour clips (animate the colour layer of the clothes; shoes use a different layer)
-            var colorClips = new List<AnimationClip>();
-            for (int i = 0; i < LineColors.Length; i++)
+            // ---------------- line colour clips: hue wheel (full saturation) + white + black, nested as
+            //   brightness( black .. saturation( white .. hue ) )  -> any colour from three radials
+            AnimationClip ColorClip(string name, Color c, string file)
             {
-                var clip = new AnimationClip { name = "KN_Line_" + LineColors[i].name };
-                var c = LineColors[i].c;
+                var clip = new AnimationClip { name = name };
                 foreach (var (prop, val) in new[] { ("r", c.r), ("g", c.g), ("b", c.b), ("a", 1f) })
                     clip.SetCurve("Body", typeof(SkinnedMeshRenderer), "material._Color2nd." + prop, AnimationCurve.Constant(0, 1f / 60f, val));
-                colorClips.Add(SaveAsset(clip, $"{Dir}/Clips/KN_Line_{i:00}_{LineColors[i].name}.anim"));
+                return SaveAsset(clip, $"{Dir}/Clips/{file}.anim");
+            }
+            var colorClips = new List<AnimationClip>();
+            for (int i = 0; i <= HueSteps; i++)
+            {
+                float h = Mathf.Repeat(HueStart + (float)i / HueSteps, 1f);
+                colorClips.Add(ColorClip("KN_Line_Hue" + i, Color.HSVToRGB(h, 1f, 1f), $"KN_Line_Hue_{i:00}"));
+            }
+            var whiteClip = ColorClip("KN_Line_White", Color.white, "KN_Line_White");
+            var blackClip = ColorClip("KN_Line_Black", Color.black, "KN_Line_Black");
+
+            // gaming: rainbow that keeps cycling
+            var gamingClip = new AnimationClip { name = "KN_Line_Gaming" };
+            {
+                var cr = new AnimationCurve(); var cg = new AnimationCurve(); var cb = new AnimationCurve();
+                const int keys = 24; const float period = 3f;
+                for (int k = 0; k <= keys; k++)
+                {
+                    float t = period * k / keys;
+                    var c = Color.HSVToRGB(Mathf.Repeat(HueStart + (float)k / keys, 1f), 0.9f, 1f);
+                    cr.AddKey(t, c.r); cg.AddKey(t, c.g); cb.AddKey(t, c.b);
+                }
+                gamingClip.SetCurve("Body", typeof(SkinnedMeshRenderer), "material._Color2nd.r", cr);
+                gamingClip.SetCurve("Body", typeof(SkinnedMeshRenderer), "material._Color2nd.g", cg);
+                gamingClip.SetCurve("Body", typeof(SkinnedMeshRenderer), "material._Color2nd.b", cb);
+                gamingClip.SetCurve("Body", typeof(SkinnedMeshRenderer), "material._Color2nd.a", AnimationCurve.Constant(0, period, 1f));
+                var st = AnimationUtility.GetAnimationClipSettings(gamingClip); st.loopTime = true; AnimationUtility.SetAnimationClipSettings(gamingClip, st);
+                SaveAsset(gamingClip, $"{Dir}/Clips/KN_Line_Gaming.anim");
             }
 
             // ---------------- FX controller
@@ -118,6 +146,11 @@ namespace KemoNeon.EditorTools
             ctrl.RemoveLayer(0);
             ctrl.AddParameter("KN_Expression", AnimatorControllerParameterType.Int);
             ctrl.AddParameter("KN_LineHue", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter(new AnimatorControllerParameter { name = "KN_LineSat", type = AnimatorControllerParameterType.Float, defaultFloat = DefaultSat });
+            ctrl.AddParameter(new AnimatorControllerParameter { name = "KN_LineBright", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
+            ctrl.AddParameter("KN_FaceCustom", AnimatorControllerParameterType.Bool);
+            foreach (var f in FaceSliders) ctrl.AddParameter(f.param, AnimatorControllerParameterType.Float);
+            ctrl.AddParameter(new AnimatorControllerParameter { name = "KN_One", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
             ctrl.AddParameter(new AnimatorControllerParameter { name = "KN_GestureFace", type = AnimatorControllerParameterType.Bool, defaultBool = true });
             ctrl.AddParameter("KN_NeonMode", AnimatorControllerParameterType.Int);
             ctrl.AddParameter("GestureLeft", AnimatorControllerParameterType.Int);   // VRChat built-in
@@ -180,13 +213,40 @@ namespace KemoNeon.EditorTools
                 if (i == 0) sm.defaultState = st;
             }
 
-            // --- neon effect layer: 0 steady, 1 slow pulse, 2 AudioLink (falls back to steady when the world has no AudioLink)
+            // --- custom face layer: while KN_FaceCustom is on, neutral face + radial sliders (direct blend tree, additive weights)
+            {
+                var cLayer = new AnimatorControllerLayer { name = "KN Custom Face", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Custom Face" } };
+                AssetDatabase.AddObjectToAsset(cLayer.stateMachine, ctrl);
+                ctrl.AddLayer(cLayer);
+                var csm = cLayer.stateMachine;
+                var off = csm.AddState("Off", new Vector3(300, 0, 0)); off.writeDefaultValues = false; off.motion = null;
+                csm.defaultState = off;
+                var direct = new BlendTree { name = "KN Custom Face", blendType = BlendTreeType.Direct };
+                AssetDatabase.AddObjectToAsset(direct, ctrl);
+                var children = new List<ChildMotion> { new ChildMotion { motion = clips[0], directBlendParameter = "KN_One", timeScale = 1f } };
+                foreach (var f in FaceSliders)
+                {
+                    var clip = new AnimationClip { name = "KN_Face_" + f.param };
+                    if (f.shape == "@blush") clip.SetCurve("Face", typeof(SkinnedMeshRenderer), "material._Color3rd.a", AnimationCurve.Constant(0, 1f / 60f, 0.55f));
+                    else clip.SetCurve("Face", typeof(SkinnedMeshRenderer), "blendShape." + f.shape, AnimationCurve.Constant(0, 1f / 60f, 100f));
+                    children.Add(new ChildMotion { motion = SaveAsset(clip, $"{Dir}/Clips/KN_Face_{f.param}.anim"), directBlendParameter = f.param, timeScale = 1f });
+                }
+                direct.children = children.ToArray();
+                var on = csm.AddState("Custom", new Vector3(300, 60, 0)); on.writeDefaultValues = false; on.motion = direct; Track(on, true);
+                var tOn = off.AddTransition(on); tOn.hasExitTime = false; tOn.duration = 0.12f; tOn.AddCondition(AnimatorConditionMode.If, 0, "KN_FaceCustom");
+                var tOff = on.AddTransition(off); tOff.hasExitTime = false; tOff.duration = 0.12f; tOff.AddCondition(AnimatorConditionMode.IfNot, 0, "KN_FaceCustom");
+                // leaving custom: hand eye tracking back (the Off state writes nothing, lower layers take over)
+                Track(off, false);
+            }
+
+            // --- neon effect layer: 0 steady, 1 slow pulse, 2 AudioLink, 3 gaming (rainbow, see line colour layer) (falls back to steady when the world has no AudioLink)
             var neonClips = new List<AnimationClip>();
             var neonModes = new[]
             {
                 (name: "Steady", blinkX: 0f, blinkZ: 0f, audio: 0f),
                 (name: "Pulse", blinkX: 0.7f, blinkZ: 2.0f, audio: 0f),
                 (name: "AudioLink", blinkX: 0f, blinkZ: 0f, audio: 1f),
+                (name: "Gaming", blinkX: 0f, blinkZ: 0f, audio: 0f),
             };
             foreach (var nm in neonModes)
             {
@@ -212,12 +272,25 @@ namespace KemoNeon.EditorTools
             var lineLayer = new AnimatorControllerLayer { name = "KN Line Color", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Line Color" } };
             AssetDatabase.AddObjectToAsset(lineLayer.stateMachine, ctrl);
             ctrl.AddLayer(lineLayer);
-            var tree = new BlendTree { name = "KN Line Hue", blendType = BlendTreeType.Simple1D, blendParameter = "KN_LineHue", useAutomaticThresholds = false };
-            AssetDatabase.AddObjectToAsset(tree, ctrl);
-            for (int i = 0; i < colorClips.Count; i++) tree.AddChild(colorClips[i], (float)i / (colorClips.Count - 1));
+            BlendTree Tree1D(string name, string param)
+            {
+                var bt = new BlendTree { name = name, blendType = BlendTreeType.Simple1D, blendParameter = param, useAutomaticThresholds = false };
+                AssetDatabase.AddObjectToAsset(bt, ctrl);
+                return bt;
+            }
+            var hueTree = Tree1D("KN Line Hue", "KN_LineHue");
+            for (int i = 0; i < colorClips.Count; i++) hueTree.AddChild(colorClips[i], (float)i / HueSteps);
+            var satTree = Tree1D("KN Line Saturation", "KN_LineSat");
+            satTree.AddChild(whiteClip, 0f); satTree.AddChild(hueTree, 1f);
+            var brightTree = Tree1D("KN Line Brightness", "KN_LineBright");
+            brightTree.AddChild(blackClip, 0f); brightTree.AddChild(satTree, 1f);
             var ls = lineLayer.stateMachine.AddState("Line Color", new Vector3(300, 0, 0));
-            ls.motion = tree; ls.writeDefaultValues = false;
+            ls.motion = brightTree; ls.writeDefaultValues = false;
             lineLayer.stateMachine.defaultState = ls;
+            var gs = lineLayer.stateMachine.AddState("Gaming", new Vector3(300, 60, 0));
+            gs.motion = gamingClip; gs.writeDefaultValues = false;
+            var tg = ls.AddTransition(gs); tg.hasExitTime = false; tg.duration = 0.2f; tg.AddCondition(AnimatorConditionMode.Equals, 3, "KN_NeonMode");
+            var tb = gs.AddTransition(ls); tb.hasExitTime = false; tb.duration = 0.2f; tb.AddCondition(AnimatorConditionMode.NotEqual, 3, "KN_NeonMode");
             EditorUtility.SetDirty(ctrl);
 
             // ---------------- MA objects
@@ -240,7 +313,13 @@ namespace KemoNeon.EditorTools
                 new ParameterConfig { nameOrPrefix = "KN_LineHue", syncType = ParameterSyncType.Float, defaultValue = 0, saved = true },
                 new ParameterConfig { nameOrPrefix = "KN_GestureFace", syncType = ParameterSyncType.Bool, defaultValue = 1, saved = true },
                 new ParameterConfig { nameOrPrefix = "KN_NeonMode", syncType = ParameterSyncType.Int, defaultValue = 0, saved = true },
+                new ParameterConfig { nameOrPrefix = "KN_LineSat", syncType = ParameterSyncType.Float, defaultValue = DefaultSat, saved = true },
+                new ParameterConfig { nameOrPrefix = "KN_LineBright", syncType = ParameterSyncType.Float, defaultValue = 1, saved = true },
+                new ParameterConfig { nameOrPrefix = "KN_FaceCustom", syncType = ParameterSyncType.Bool, defaultValue = 0, saved = false },
+                new ParameterConfig { nameOrPrefix = "KN_One", syncType = ParameterSyncType.NotSynced, defaultValue = 1, localOnly = true },
             };
+            foreach (var f in FaceSliders)
+                prm.parameters.Add(new ParameterConfig { nameOrPrefix = f.param, syncType = ParameterSyncType.Float, defaultValue = 0, saved = false });
 
             root.AddComponent<ModularAvatarMenuInstaller>();
             var top = root.AddComponent<ModularAvatarMenuItem>();
@@ -278,7 +357,7 @@ namespace KemoNeon.EditorTools
                 var nmi = ng.AddComponent<ModularAvatarMenuItem>();
                 nmi.Control = new VRCExpressionsMenu.Control { name = "ネオン演出", type = VRCExpressionsMenu.Control.ControlType.SubMenu };
                 nmi.MenuSource = SubmenuSource.Children;
-                var labels = new[] { "点灯", "ゆっくり脈打つ", "音に反応 (AudioLink)" };
+                var labels = new[] { "点灯", "ゆっくり脈打つ", "音に反応 (AudioLink)", "ゲーミング" };
                 for (int i = 0; i < labels.Length; i++)
                 {
                     var g = new GameObject(labels[i]); g.transform.SetParent(ng.transform, false);
@@ -287,18 +366,36 @@ namespace KemoNeon.EditorTools
                 }
             }
 
-            // line colour radial
-            var lc = new GameObject("ラインの色"); lc.transform.SetParent(root.transform, false);
-            var lmi = lc.AddComponent<ModularAvatarMenuItem>();
-            lmi.Control = new VRCExpressionsMenu.Control
+            // custom face submenu (inside the expression submenu)
             {
-                name = "ラインの色",
-                type = VRCExpressionsMenu.Control.ControlType.RadialPuppet,
-                subParameters = new[] { new VRCExpressionsMenu.Control.Parameter { name = "KN_LineHue" } },
-            };
+                var cg = new GameObject("カスタム表情"); cg.transform.SetParent(expGo.transform, false); cg.transform.SetSiblingIndex(1);
+                var cmi = cg.AddComponent<ModularAvatarMenuItem>();
+                cmi.Control = new VRCExpressionsMenu.Control { name = "カスタム表情", type = VRCExpressionsMenu.Control.ControlType.SubMenu };
+                cmi.MenuSource = SubmenuSource.Children;
+                var tg2 = new GameObject("カスタム表情ON"); tg2.transform.SetParent(cg.transform, false);
+                tg2.AddComponent<ModularAvatarMenuItem>().Control = new VRCExpressionsMenu.Control { name = "カスタム表情ON", type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = new VRCExpressionsMenu.Control.Parameter { name = "KN_FaceCustom" }, value = 1 };
+                foreach (var f in FaceSliders)
+                {
+                    var g = new GameObject(f.label); g.transform.SetParent(cg.transform, false);
+                    g.AddComponent<ModularAvatarMenuItem>().Control = new VRCExpressionsMenu.Control { name = f.label, type = VRCExpressionsMenu.Control.ControlType.RadialPuppet, subParameters = new[] { new VRCExpressionsMenu.Control.Parameter { name = f.param } } };
+                }
+            }
+
+            // neon colour submenu: hue / saturation / brightness radials
+            {
+                var lc = new GameObject("ネオンカラー"); lc.transform.SetParent(root.transform, false);
+                var lmi = lc.AddComponent<ModularAvatarMenuItem>();
+                lmi.Control = new VRCExpressionsMenu.Control { name = "ネオンカラー", type = VRCExpressionsMenu.Control.ControlType.SubMenu };
+                lmi.MenuSource = SubmenuSource.Children;
+                foreach (var (label, param) in new[] { ("色相", "KN_LineHue"), ("彩度", "KN_LineSat"), ("明るさ", "KN_LineBright") })
+                {
+                    var g = new GameObject(label); g.transform.SetParent(lc.transform, false);
+                    g.AddComponent<ModularAvatarMenuItem>().Control = new VRCExpressionsMenu.Control { name = label, type = VRCExpressionsMenu.Control.ControlType.RadialPuppet, subParameters = new[] { new VRCExpressionsMenu.Control.Parameter { name = param } } };
+                }
+            }
 
             AssetDatabase.SaveAssets();
-            return $"clips={clips.Count} lineColors={colorClips.Count} managedShapes={managed.Count}";
+            return $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
         }
     }
 }
