@@ -1401,10 +1401,20 @@ namespace KemoNeon.EditorTools
                 return t;
             }
             var idleTree = ByLoco("Mage Idle", Clip("idle_Ground", true), Clip("idle_Flying", true));
-            var al = new AnimatorControllerLayer { name = "KN Mage Cast", defaultWeight = 1f, stateMachine = new AnimatorStateMachine { name = "KN Mage Cast" } };
+            // This layer is merged above the other Action layers (EmoteBox). An empty state at layer weight 1 is NOT transparent for
+            // a humanoid: it overrides the pose below with the muscle-zero pose (hips drop, knees bend: emotes / poses end up half
+            // crouched). So the layer sits at weight 0 and is raised only while a spell plays (layer 0 of this controller; NDMF
+            // remaps the index when merging).
+            var al = new AnimatorControllerLayer { name = "KN Mage Cast", defaultWeight = 0f, stateMachine = new AnimatorStateMachine { name = "KN Mage Cast" } };
             AssetDatabase.AddObjectToAsset(al.stateMachine, act); act.AddLayer(al);
             var asm = al.stateMachine;
-            var aIdle = asm.AddState("Idle", new Vector3(300, 0, 0)); aIdle.writeDefaultValues = false; asm.defaultState = aIdle;   // empty: other Action layers show through
+            void LayerWeight(AnimatorState st2, float goal)
+            {
+                var lc = st2.AddStateMachineBehaviour<VRCAnimatorLayerControl>();
+                lc.playable = VRC_AnimatorLayerControl.BlendableLayer.Action; lc.layer = 0; lc.goalWeight = goal; lc.blendDuration = 0f;
+            }
+            var aIdle = asm.AddState("Idle", new Vector3(300, 0, 0)); aIdle.writeDefaultValues = false; asm.defaultState = aIdle;   // empty, at layer weight 0
+            LayerWeight(aIdle, 0f);
             void Track(AnimatorState st2, bool anim)
             {
                 var tc = st2.AddStateMachineBehaviour<VRCAnimatorTrackingControl>();
@@ -1423,7 +1433,7 @@ namespace KemoNeon.EditorTools
                 var s = Timeline[i]; int n = i + 1;
                 var cast = asm.AddState("Cast " + s.key, new Vector3(560, 80 * i, 0));
                 cast.motion = ByLoco("Cast " + s.key, Clip(s.ground, false), Clip(s.flying, false)); cast.writeDefaultValues = false;
-                Blend(cast, 1f, 0.3f); Track(cast, true);
+                Blend(cast, 1f, 0.3f); Track(cast, true); LayerWeight(cast, 1f);   // End / Stop keep it at 1 while the Action fade runs
                 var end = asm.AddState("End " + s.key, new Vector3(820, 80 * i, 0)); end.motion = idleTree; end.writeDefaultValues = false;
                 Blend(end, 0f, 0.5f); Track(end, false);
                 var drv = end.AddStateMachineBehaviour<VRCAvatarParameterDriver>(); drv.localOnly = true;
@@ -1483,6 +1493,39 @@ namespace KemoNeon.EditorTools
                 new ChildMotion { motion = flyTree, threshold = 1f, timeScale = 1f },
             };
             standing.motion = sw;
+
+            // ---- mage feet: with feet on Tracking, VRChat's IK plants them on the ground (idle foot planting), so the
+            // mage stances and the dangling legs of the flying motions get pulled down. In both mage modes the feet follow the animation.
+            // Jump / land (RestoreTracking etc.) and the end of a spell set the feet back to Tracking, so the Animation state
+            // re-applies itself every 0.25 s (two empty states ping-pong; an empty state lasts 1 s at speed 1).
+            {
+                var fl = new AnimatorControllerLayer { name = "KN Mage Feet", defaultWeight = 0f, stateMachine = new AnimatorStateMachine { name = "KN Mage Feet", hideFlags = HideFlags.HideInHierarchy } };
+                AssetDatabase.AddObjectToAsset(fl.stateMachine, loco);
+                loco.AddLayer(fl);
+                var feetSm = fl.stateMachine;
+                AnimatorState FeetState(string name, bool anim, Vector3 pos)
+                {
+                    var st = feetSm.AddState(name, pos); st.writeDefaultValues = false; st.speed = 4f;
+                    var tc = st.AddStateMachineBehaviour<VRCAnimatorTrackingControl>();
+                    var keep = VRC_AnimatorTrackingControl.TrackingType.NoChange;
+                    tc.trackingHead = keep; tc.trackingLeftHand = keep; tc.trackingRightHand = keep; tc.trackingHip = keep;
+                    tc.trackingLeftFingers = keep; tc.trackingRightFingers = keep; tc.trackingEyes = keep; tc.trackingMouth = keep;
+                    tc.trackingLeftFoot = tc.trackingRightFoot = anim ? VRC_AnimatorTrackingControl.TrackingType.Animation : VRC_AnimatorTrackingControl.TrackingType.Tracking;
+                    return st;
+                }
+                var fTrack = FeetState("Feet Tracking", false, new Vector3(300, 0, 0)); feetSm.defaultState = fTrack;
+                var fA = FeetState("Feet Animation A", true, new Vector3(560, -60, 0));
+                var fB = FeetState("Feet Animation B", true, new Vector3(560, 60, 0));
+                AnimatorStateTransition FT(AnimatorState a, AnimatorState b, bool exit)
+                {
+                    var t = a.AddTransition(b); t.hasExitTime = exit; t.exitTime = 1f; t.hasFixedDuration = true; t.duration = 0f; return t;
+                }
+                const float mageAbove = 0.25f;   // between default (<=0.2) and the mage ground (0.3..0.7) / floating (>=0.8) ranges
+                FT(fTrack, fA, false).AddCondition(AnimatorConditionMode.Greater, mageAbove, LocoParam);
+                FT(fA, fB, true); FT(fB, fA, true);
+                FT(fA, fTrack, false).AddCondition(AnimatorConditionMode.Less, mageAbove, LocoParam);
+                FT(fB, fTrack, false).AddCondition(AnimatorConditionMode.Less, mageAbove, LocoParam);
+            }
             EditorUtility.SetDirty(loco);
 
             // ---- MA wiring

@@ -68,7 +68,50 @@ namespace KemoNeon.EditorTools
             new Exp("はわわ", "Fcl_EYE_Surprised", 50, "Fcl_BRW_Sorrow", 70, "Fcl_MTH_Surprised", 60, "@blush", 0.8f),
             new Exp("眠い", "Fcl_EYE_Close_L", 65, "Fcl_EYE_Close_R", 65, "Fcl_BRW_Sorrow", 30, "Fcl_MTH_Small", 30, "@blush", 0),
             new Exp("キリッ", "Fcl_EYE_Angry", 40, "Fcl_BRW_Angry", 45, "Fcl_MTH_Small", 20, "@blush", 0),
+            // ---- 喜怒哀楽 variations (indices 21+; existing indices stay so gestures and saved menus keep working)
+            new Exp("キラキラ", "Fcl_EYE_Spread", 45, "Fcl_MTH_Joy", 80, "Fcl_BRW_Joy", 80, "@blush", 0.5f),
+            new Exp("デレデレ", "Fcl_EYE_Joy_L", 80, "Fcl_EYE_Joy_R", 80, "Fcl_MTH_Fun", 70, "Fcl_BRW_Sorrow", 35, "@blush", 1.0f),
+            new Exp("ドキドキ", "Fcl_EYE_Surprised", 30, "Fcl_BRW_Sorrow", 30, "Fcl_MTH_Small", 60, "@blush", 1.0f),
+            new Exp("激怒", "Fcl_EYE_Angry", 100, "Fcl_BRW_Angry", 100, "Fcl_MTH_A", 55, "Fcl_MTH_Angry", 45, "Fcl_HA_Fung1", 100, "@blush", 0.3f),
+            new Exp("ガルル", "Fcl_EYE_Angry", 80, "Fcl_BRW_Angry", 90, "Fcl_MTH_I", 80, "Fcl_HA_Fung2", 100, "@blush", 0),
+            new Exp("不機嫌", "Fcl_EYE_Close_L", 45, "Fcl_EYE_Close_R", 45, "Fcl_BRW_Angry", 50, "Fcl_MTH_Down", 70, "@blush", 0),
+            new Exp("冷たい目", "Fcl_EYE_Angry", 50, "Fcl_EYE_Highlight_Hide", 100, "Fcl_BRW_Angry", 40, "Fcl_MTH_Close", 60, "@blush", 0),
+            new Exp("しょんぼり", "Fcl_EYE_Sorrow", 60, "Fcl_BRW_Sorrow", 100, "Fcl_MTH_Down", 50, "@blush", 0),
+            new Exp("うるうる", "Fcl_EYE_Sorrow", 30, "Fcl_EYE_Spread", 30, "Fcl_BRW_Sorrow", 90, "Fcl_MTH_Sorrow", 60, "@blush", 0.6f),
+            new Exp("ぐすん", "Fcl_EYE_Close_L", 55, "Fcl_EYE_Close_R", 55, "Fcl_BRW_Sorrow", 100, "Fcl_MTH_Sorrow", 100, "Fcl_MTH_Small", 40, "@blush", 0.7f),
+            new Exp("絶望", "Fcl_EYE_Highlight_Hide", 100, "Fcl_EYE_Sorrow", 40, "Fcl_BRW_Sorrow", 70, "Fcl_MTH_Small", 50, "@blush", 0),
+            new Exp("がっかり", "Fcl_EYE_Close_L", 35, "Fcl_EYE_Close_R", 35, "Fcl_BRW_Sorrow", 60, "Fcl_MTH_Sorrow", 40, "Fcl_MTH_Down", 40, "@blush", 0),
+            new Exp("わくわく", "Fcl_EYE_Spread", 40, "Fcl_MTH_Joy", 80, "Fcl_MTH_A", 30, "Fcl_BRW_Joy", 70, "@blush", 0.4f),
+            new Exp("ノリノリ", "Fcl_EYE_Fun", 80, "Fcl_MTH_Fun", 100, "Fcl_MTH_A", 40, "Fcl_BRW_Fun", 80, "@blush", 0.3f),
+            new Exp("いたずら", "Fcl_EYE_Close_L", 100, "Fcl_MTH_SkinFung_L", 100, "Fcl_HA_Fung1", 60, "Fcl_BRW_Fun", 50, "@blush", 0.2f),
+            new Exp("ルンルン", "Fcl_EYE_Joy_L", 100, "Fcl_EYE_Joy_R", 100, "Fcl_MTH_U", 60, "Fcl_BRW_Joy", 60, "@blush", 0.35f),
+            new Exp("白目", "Fcl_EYE_Iris_Hide", 100, "Fcl_EYE_Spread", 60, "Fcl_BRW_Surprised", 100, "Fcl_MTH_Large", 60, "@blush", 0),
+            new Exp("ぽかーん", "Fcl_EYE_Spread", 30, "Fcl_BRW_Surprised", 60, "Fcl_MTH_O", 70, "@blush", 0),
         };
+
+        /// <summary>Expression menu by mood (喜怒哀楽 + その他); the pet (使い魔) shows the same mood.</summary>
+        static readonly (string label, KemoNeonPet.Mood mood, string[] names)[] Categories =
+        {
+            ("喜", KemoNeonPet.Mood.Joy, new[] { "笑顔", "にっこり", "ほほえみ", "大笑い", "照れ", "キラキラ", "デレデレ", "ドキドキ" }),
+            ("怒", KemoNeonPet.Mood.Anger, new[] { "怒り", "ぷんぷん", "むすっ", "ジト目", "激怒", "ガルル", "不機嫌", "冷たい目" }),
+            ("哀", KemoNeonPet.Mood.Sorrow, new[] { "悲しい", "困り顔", "泣き", "しょんぼり", "うるうる", "ぐすん", "絶望", "がっかり" }),
+            ("楽", KemoNeonPet.Mood.Fun, new[] { "楽しい", "ウインク", "にやり", "ドヤ顔", "わくわく", "ノリノリ", "いたずら", "ルンルン" }),
+            ("驚・他", KemoNeonPet.Mood.Surprise, new[] { "驚き", "はわわ", "白目", "ぽかーん", "眠い", "キリッ" }),
+        };
+
+        /// <summary>(expression index, pet mood) for every menu expression except 通常.</summary>
+        public static List<(int index, KemoNeonPet.Mood mood)> PetMoods()
+        {
+            var list = new List<(int, KemoNeonPet.Mood)>();
+            foreach (var (_, mood, names) in Categories)
+                foreach (var n in names)
+                {
+                    int i = System.Array.FindIndex(Expressions, e => e.name == n);
+                    var m = n == "眠い" ? KemoNeonPet.Mood.Sleep : n == "キリッ" ? KemoNeonPet.Mood.Neutral : mood;
+                    list.Add((i, m));
+                }
+            return list;
+        }
 
         // faces while casting (KN_Mage): a focused face for the magic spells, a cold, menacing grin for 伏魔御厨子
         static readonly (Exp face, int from, int to)[] SpellFaces =
@@ -488,17 +531,19 @@ namespace KemoNeon.EditorTools
             var expMenu = expGo.AddComponent<ModularAvatarMenuItem>();
             expMenu.Control = new VRCExpressionsMenu.Control { name = "表情", type = VRCExpressionsMenu.Control.ControlType.SubMenu, icon = icons[1] };
             expMenu.MenuSource = SubmenuSource.Children;
-            // a VRChat menu page holds 8 controls: expressions go into pages of 8
-            const int PageSize = 8;
-            int pageCount = (Expressions.Length - 1 + PageSize - 1) / PageSize;
-            for (int p = 0; p < pageCount; p++)
+            // one submenu per mood (喜 / 怒 / 哀 / 楽 / 驚・他), at most 8 controls each
+            var listed = Categories.SelectMany(c => c.names).ToList();
+            var missing = Expressions.Skip(1).Select(e => e.name).Where(n => !listed.Contains(n)).ToList();
+            if (missing.Count > 0 || listed.Count != listed.Distinct().Count())
+                throw new System.InvalidOperationException("expression categories out of sync: " + string.Join(",", missing));
+            foreach (var (label, _, names) in Categories)
             {
-                int first = 1 + p * PageSize, last = Mathf.Min(Expressions.Length - 1, first + PageSize - 1);
-                var pg = new GameObject($"表情 {first}-{last}"); pg.transform.SetParent(expGo.transform, false);
+                var idx = names.Select(n => System.Array.FindIndex(Expressions, e => e.name == n)).ToList();
+                var pg = new GameObject(label); pg.transform.SetParent(expGo.transform, false);
                 var pmi = pg.AddComponent<ModularAvatarMenuItem>();
-                pmi.Control = new VRCExpressionsMenu.Control { name = $"表情 {p + 1}", type = VRCExpressionsMenu.Control.ControlType.SubMenu, icon = icons[first] };
+                pmi.Control = new VRCExpressionsMenu.Control { name = label, type = VRCExpressionsMenu.Control.ControlType.SubMenu, icon = icons[idx[0]] };
                 pmi.MenuSource = SubmenuSource.Children;
-                for (int i = first; i <= last; i++)
+                foreach (int i in idx)
                 {
                     var g = new GameObject(Expressions[i].name); g.transform.SetParent(pg.transform, false);
                     var mi = g.AddComponent<ModularAvatarMenuItem>();
@@ -570,10 +615,11 @@ namespace KemoNeon.EditorTools
             var mage = KemoNeonMageSetup.Build(avatar, root.transform);
             var neonArt = KemoNeonNeonArt.Build(avatar, root.transform);
             var sign = KemoNeonStatusSign.Build(avatar, root.transform);
+            var pet = KemoNeonPet.Build(avatar, root.transform);   // before the lights: 透明化 also hides the pet
             var extra = KemoNeonExtraGimmicks.Build(avatar, root.transform);
 
             AssetDatabase.SaveAssets();
-            return touch + " | " + manga + " | " + mage + " | " + neonArt + " | " + sign + " | " + extra + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
+            return touch + " | " + manga + " | " + mage + " | " + neonArt + " | " + sign + " | " + pet + " | " + extra + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
         }
     }
 }
