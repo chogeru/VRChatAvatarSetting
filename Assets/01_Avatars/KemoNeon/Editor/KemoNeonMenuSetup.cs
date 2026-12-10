@@ -99,6 +99,9 @@ namespace KemoNeon.EditorTools
             ("驚・他", KemoNeonPet.Mood.Surprise, new[] { "驚き", "はわわ", "白目", "ぽかーん", "眠い", "キリッ" }),
         };
 
+        /// <summary>Hand gesture (VRChat id: 1 Fist, 2 HandOpen, 3 FingerPoint, 4 Victory, 5 RockNRoll, 6 HandGun, 7 ThumbsUp) -> expression index.</summary>
+        public static readonly Dictionary<int, int> GestureToExpression = new Dictionary<int, int> { { 1, 8 }, { 2, 7 }, { 3, 9 }, { 4, 1 }, { 5, 3 }, { 6, 4 }, { 7, 2 } };
+
         /// <summary>(expression index, pet mood) for every menu expression except 通常.</summary>
         public static List<(int index, KemoNeonPet.Mood mood)> PetMoods()
         {
@@ -388,7 +391,7 @@ namespace KemoNeon.EditorTools
             }
 
             // 4) hand gestures (right hand first, then left).  VRChat ids: 1 Fist, 2 HandOpen, 3 FingerPoint, 4 Victory, 5 RockNRoll, 6 HandGun, 7 ThumbsUp
-            var gestureToExp = new Dictionary<int, int> { { 1, 8 }, { 2, 7 }, { 3, 9 }, { 4, 1 }, { 5, 3 }, { 6, 4 }, { 7, 2 } };
+            var gestureToExp = GestureToExpression;
             int row = 0;
             foreach (var kv in gestureToExp)
             {
@@ -571,10 +574,16 @@ namespace KemoNeon.EditorTools
                 var nmi = ng.AddComponent<ModularAvatarMenuItem>();
                 nmi.Control = new VRCExpressionsMenu.Control { name = "ネオン演出", type = VRCExpressionsMenu.Control.ControlType.SubMenu };
                 nmi.MenuSource = SubmenuSource.Children;
+                // the four lighting modes in their own submenu (menus hold at most 8 controls; ネオン演出 also gets the afterimage,
+                // doodle, eye glow, footprint toggles and the colour menu)
+                var modeGo = new GameObject("光り方"); modeGo.transform.SetParent(ng.transform, false);
+                var modeMi = modeGo.AddComponent<ModularAvatarMenuItem>();
+                modeMi.Control = new VRCExpressionsMenu.Control { name = "光り方", type = VRCExpressionsMenu.Control.ControlType.SubMenu };
+                modeMi.MenuSource = SubmenuSource.Children;
                 var labels = new[] { "点灯", "ゆっくり脈打つ", "音に反応 (AudioLink)", "ゲーミング" };
                 for (int i = 0; i < labels.Length; i++)
                 {
-                    var g = new GameObject(labels[i]); g.transform.SetParent(ng.transform, false);
+                    var g = new GameObject(labels[i]); g.transform.SetParent(modeGo.transform, false);
                     var mi = g.AddComponent<ModularAvatarMenuItem>();
                     mi.Control = new VRCExpressionsMenu.Control { name = labels[i], type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = new VRCExpressionsMenu.Control.Parameter { name = "KN_NeonMode" }, value = i };
                 }
@@ -597,7 +606,8 @@ namespace KemoNeon.EditorTools
 
             // neon colour submenu: hue / saturation / brightness radials
             {
-                var lc = new GameObject("ネオンカラー"); lc.transform.SetParent(root.transform, false);
+                var lc = new GameObject("ネオンカラー"); lc.transform.SetParent(root.transform.Find("ネオン演出"), false);   // inside ネオン演出 (the top menu is full)
+                lc.transform.SetSiblingIndex(1);
                 var lmi = lc.AddComponent<ModularAvatarMenuItem>();
                 lmi.Control = new VRCExpressionsMenu.Control { name = "ネオンカラー", type = VRCExpressionsMenu.Control.ControlType.SubMenu };
                 lmi.MenuSource = SubmenuSource.Children;
@@ -616,10 +626,12 @@ namespace KemoNeon.EditorTools
             var neonArt = KemoNeonNeonArt.Build(avatar, root.transform);
             var sign = KemoNeonStatusSign.Build(avatar, root.transform);
             var pet = KemoNeonPet.Build(avatar, root.transform);   // before the lights: 透明化 also hides the pet
+            var earTail = KemoNeonEarTail.Build(avatar, root.transform);
+            var foot = KemoNeonFootprints.Build(avatar, root.transform);
             var extra = KemoNeonExtraGimmicks.Build(avatar, root.transform);
 
             AssetDatabase.SaveAssets();
-            return touch + " | " + manga + " | " + mage + " | " + neonArt + " | " + sign + " | " + pet + " | " + extra + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
+            return touch + " | " + manga + " | " + mage + " | " + neonArt + " | " + sign + " | " + pet + " | " + earTail + " | " + foot + " | " + extra + " | " + $"clips={clips.Count} hues={colorClips.Count} faceSliders={FaceSliders.Length} managedShapes={managed.Count}";
         }
     }
 }

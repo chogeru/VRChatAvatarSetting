@@ -14,14 +14,26 @@ namespace KemoNeon.EditorTools
     /// ステータス札: a neon sign above the head (離席中 / 作業中 / 寝落ち中 / ...) with the time elapsed since it was put up.
     /// An avatar cannot read the real clock, so the sign shows elapsed time: each status state plays a 24 h clip that
     /// ramps the material's _Minutes; others' clients start counting when they receive the change (late joiners from 0).
-    /// KN_Sign (int): 0 off, 1..7 status. KN_SignTime (bool, saved): show the elapsed time.
+    /// KN_Sign (int): 0 off, 1..15 status (see Labels). KN_SignTime (bool, saved): show the elapsed time.
     /// </summary>
     public static class KemoNeonStatusSign
     {
         const string Dir = "Assets/01_Avatars/KemoNeon/StatusSign";
         public const string Root = "KemoNeon_Menu/StatusSign";
         public const string SignParam = "KN_Sign", TimeParam = "KN_SignTime";
-        public static readonly string[] Labels = { "離席中", "作業中", "寝落ち中", "食事中", "お風呂中", "配信中", "話しかけてOK" };   // order of the atlas rows
+        // order of the atlas rows = KN_Sign - 1 (append only; the atlas is built by Tools~/make_sign_atlas.py from the same list)
+        public static readonly string[] Labels =
+        {
+            "離席中", "作業中", "寝落ち中", "食事中", "お風呂中", "配信中", "話しかけてOK",
+            "ミュート中", "聞き専", "撮影中", "ゲーム中", "勉強中", "休憩中", "迷子中", "フレンド募集中",
+        };
+        // menu pages (a page holds 8 controls): label indices per submenu
+        static readonly (string name, int[] items)[] MenuGroups =
+        {
+            ("生活", new[] { 0, 12, 3, 4, 2, 13 }),          // 離席 休憩 食事 お風呂 寝落ち 迷子
+            ("活動", new[] { 1, 11, 10, 5, 9 }),             // 作業 勉強 ゲーム 配信 撮影
+            ("会話", new[] { 6, 7, 8, 14 }),                 // 話しかけてOK ミュート 聞き専 フレンド募集
+        };
 
         public static readonly (string path, System.Type type, string prop, float gain)[] ColorTargets =
         {
@@ -43,8 +55,9 @@ namespace KemoNeon.EditorTools
             // atlas import: linear data (R text, G glow), mipmaps for reading at a distance
             var atlasPath = Dir + "/KN_SignAtlas.png";
             var imp = (TextureImporter)AssetImporter.GetAtPath(atlasPath);
-            if (imp.sRGBTexture || !imp.mipmapEnabled || imp.textureCompression != TextureImporterCompression.CompressedHQ)
+            if (imp.sRGBTexture || !imp.mipmapEnabled || imp.textureCompression != TextureImporterCompression.CompressedHQ || imp.maxTextureSize < 4096)
             {
+                imp.maxTextureSize = 4096;   // 1024 x 4096: 15 label rows + digits
                 imp.sRGBTexture = false; imp.mipmapEnabled = true; imp.alphaSource = TextureImporterAlphaSource.None;
                 imp.textureCompression = TextureImporterCompression.CompressedHQ; imp.wrapMode = TextureWrapMode.Clamp; imp.anisoLevel = 4;
                 imp.SaveAndReimport();
@@ -140,11 +153,18 @@ namespace KemoNeon.EditorTools
             var mi = root.AddComponent<ModularAvatarMenuItem>();
             mi.Control = new VRCExpressionsMenu.Control { name = "ステータス札", type = VRCExpressionsMenu.Control.ControlType.SubMenu };
             mi.MenuSource = SubmenuSource.Children; mi.label = "ステータス札";   // object name is StatusSign (animation paths)
-            for (int i = 0; i < Labels.Length; i++)
+            foreach (var (groupName, items) in MenuGroups)
             {
-                var g = new GameObject(Labels[i]); g.transform.SetParent(root.transform, false);
-                g.AddComponent<ModularAvatarMenuItem>().Control = new VRCExpressionsMenu.Control
-                { name = Labels[i], type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = new VRCExpressionsMenu.Control.Parameter { name = SignParam }, value = i + 1 };
+                var sub = new GameObject(groupName); sub.transform.SetParent(root.transform, false);
+                var smi = sub.AddComponent<ModularAvatarMenuItem>();
+                smi.Control = new VRCExpressionsMenu.Control { name = groupName, type = VRCExpressionsMenu.Control.ControlType.SubMenu };
+                smi.MenuSource = SubmenuSource.Children;
+                foreach (var i in items)
+                {
+                    var g = new GameObject(Labels[i]); g.transform.SetParent(sub.transform, false);
+                    g.AddComponent<ModularAvatarMenuItem>().Control = new VRCExpressionsMenu.Control
+                    { name = Labels[i], type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = new VRCExpressionsMenu.Control.Parameter { name = SignParam }, value = i + 1 };
+                }
             }
             {
                 var g = new GameObject("経過時間を表示"); g.transform.SetParent(root.transform, false);

@@ -14,8 +14,10 @@ using VRC.SDK3.Dynamics.PhysBone.Components;
 namespace KemoNeon.EditorTools
 {
     /// <summary>
-    /// 使い魔: a chibi neon fox spirit built from scratch (procedural skinned mesh), cute but "final boss":
-    /// black fur with a flowing neon rune pattern, grey muzzle, glowing horns, a floating crown, fangs, black-sclera slit eyes.
+    /// 使い魔: a chibi neon fox spirit built from scratch (procedural skinned mesh), styled after the avatar: grey fur like her
+    /// hair, tall ears with white fluff, green eyes, a little black-green sweater with neon piping like her uniform,
+    /// fluffy grey tails with white tips and a neon piping ring. Flat cel shading and few, crisp neon lines (no glow gradients).
+    /// Only rounded shapes (no spikes, fangs or horns); the "final boss" feel comes from the giant form's effects.
     ///   KN_Pet (synced int, saved): 0 = off, 1 = 通常 (floats behind the right shoulder, 3 tails),
     ///                               2 = 巨大化 / ラスボス形態 (≈2.7 m, nine tails, rotating sigil, rising embers).
     ///   Its face follows the avatar's expression mood (喜怒哀楽 + 驚き / 眠い), turns to battle mode while a spell is cast
@@ -79,14 +81,19 @@ namespace KemoNeon.EditorTools
 
         // ------------------------------------------------------------------ procedural skinned mesh
         const int MatBody = 0, MatNeon = 1, MatEye = 2;
-        // palette swatches in the body texture (UV0); the neon rune pattern is on UV1
+        // palette swatches in the body texture (UV0)
+        // matched to the avatar: grey fur like her hair / ears / fox tail, white fluff like the inside of her ears,
+        // a black-green sweater like her uniform (the neon piping is MatNeon)
+        const int PalFur = 0, PalCream = 1, PalPink = 2, PalDark = 3, PalBlush = 4, PalCloth = 5, PalInner = 6;
         static readonly Color[] Palette =
         {
-            new Color(0.085f, 0.09f, 0.105f),   // 0 charcoal fur
-            new Color(0.60f, 0.62f, 0.67f),     // 1 grey (matches the hair)
-            new Color(0.97f, 0.97f, 0.98f),     // 2 white (fangs)
-            new Color(0.02f, 0.02f, 0.025f),    // 3 black (nose, mouth, lids)
-            new Color(0.16f, 0.17f, 0.2f),      // 4 lighter charcoal (inner ears)
+            new Color(0.5f, 0.5f, 0.515f),      // 0 grey fur (hair)
+            new Color(0.9f, 0.9f, 0.92f),       // 1 white fluff (snout, inner ears, collar)
+            new Color(1.0f, 0.72f, 0.78f),      // 2 pink (tongue, toe beans)
+            new Color(0.08f, 0.075f, 0.1f),     // 3 near black (nose, mouth, brows, lids, closed eyes)
+            new Color(1.0f, 0.6f, 0.68f),       // 4 blush
+            new Color(0.06f, 0.09f, 0.065f),    // 5 sweater (black-green like the uniform)
+            new Color(0.3f, 0.3f, 0.32f),       // 6 inner ear (darker grey)
         };
         static Vector2 Pal(int i) => new Vector2((i + 0.5f) / Palette.Length, 0.5f);
 
@@ -97,7 +104,11 @@ namespace KemoNeon.EditorTools
             public readonly List<BoneWeight> w = new List<BoneWeight>();
             public readonly List<int>[] tris = { new List<int>(), new List<int>(), new List<int>() };
 
-            int Add(Vector3 p, Vector3 nn, Vector2 a, Vector2 b, BoneWeight bw) { v.Add(p); n.Add(nn); uv0.Add(a); uv1.Add(b); w.Add(bw); return v.Count - 1; }
+            /// <summary>Neon glow of the fur (UV1.x, 0..1): the body material's emission mask is a gradient along UV1.x, so fur
+            /// can fade into the neon colour (tail and ear tips). Set it before adding a part; Tube can give it per ring.</summary>
+            public float glow;
+            float ringGlow = -1f;
+            int Add(Vector3 p, Vector3 nn, Vector2 a, Vector2 b, BoneWeight bw) { v.Add(p); n.Add(nn); uv0.Add(a); uv1.Add(new Vector2(ringGlow >= 0f ? ringGlow : glow, 0.5f)); w.Add(bw); return v.Count - 1; }
             static BoneWeight W(int b) => new BoneWeight { boneIndex0 = b, weight0 = 1f };
             static BoneWeight W(int b0, int b1, float t) => t <= 0.001f ? W(b0) : t >= 0.999f ? W(b1) : new BoneWeight { boneIndex0 = b0, weight0 = 1f - t, boneIndex1 = b1, weight1 = t };
             void T(int mat, int a, int b, int c) { tris[mat].Add(a); tris[mat].Add(b); tris[mat].Add(c); }
@@ -127,7 +138,7 @@ namespace KemoNeon.EditorTools
             }
 
             /// <summary>Tube along a polyline. Each ring has an elliptic radius (x across, y "flat" axis) and a bone weight pair.</summary>
-            public void Tube(IList<Vector3> pts, IList<Vector2> radii, IList<(int b0, int b1, float t)> bw, int mat, int pal, Vector3 flatAxis, int seg = 12, bool capEnd = true)
+            public void Tube(IList<Vector3> pts, IList<Vector2> radii, IList<(int b0, int b1, float t)> bw, int mat, int pal, Vector3 flatAxis, int seg = 12, bool capEnd = true, IList<float> glows = null)
             {
                 int b = v.Count; int R = pts.Count;
                 float along = 0f;
@@ -138,6 +149,7 @@ namespace KemoNeon.EditorTools
                     var side = Vector3.Cross(fwd, flatAxis); if (side.sqrMagnitude < 1e-6f) side = Vector3.Cross(fwd, Vector3.right);
                     side.Normalize(); var up = Vector3.Cross(side, fwd).normalized;
                     if (i > 0) along += (pts[i] - pts[i - 1]).magnitude;
+                    ringGlow = glows != null ? glows[i] : -1f;
                     for (int j = 0; j <= seg; j++)
                     {
                         float a = 2f * Mathf.PI * j / seg;
@@ -154,11 +166,13 @@ namespace KemoNeon.EditorTools
                     }
                 if (capEnd && radii[R - 1].x > 1e-4f)
                 {
+                    ringGlow = glows != null ? glows[R - 1] : -1f;
                     var fwd = (pts[R - 1] - pts[R - 2]).normalized;
                     int c = Add(pts[R - 1] + fwd * radii[R - 1].x * 0.6f, fwd, Pal(pal), Vector2.zero, W(bw[R - 1].b0, bw[R - 1].b1, bw[R - 1].t));
                     int last = b + (R - 1) * (seg + 1);
                     for (int j = 0; j < seg; j++) T(mat, last + j, c, last + j + 1);
                 }
+                ringGlow = -1f;
             }
 
             /// <summary>Slightly domed disc facing +normal; UV0 0..1 across it (the eye texture).</summary>
@@ -175,6 +189,31 @@ namespace KemoNeon.EditorTools
                     Add(c + right * cx * rx + up * cy * ry, (normal + (right * cx + up * cy) * 0.35f).normalized, new Vector2(0.5f + cx * 0.5f, 0.5f + cy * 0.5f), Vector2.zero, W(bone));
                 }
                 for (int j = 0; j < seg; j++) T(mat, center, b + j + 1, b + j);
+            }
+
+            /// <summary>Elliptic patch lying on a surface: f(r 0..1, angle) gives the point and normal (angle counter-clockwise as the
+            /// viewer sees it); UV0 0..1 across it like Disc. Several rings, so it follows the curvature instead of floating.</summary>
+            public void Polar(System.Func<float, float, (Vector3 p, Vector3 n)> f, int mat, int bone, int seg = 32, int rings = 5)
+            {
+                var c0 = f(0f, 0f);
+                int center = Add(c0.p, c0.n, new Vector2(0.5f, 0.5f), Vector2.zero, W(bone));
+                int b = v.Count;
+                for (int i = 1; i <= rings; i++)
+                {
+                    float r = (float)i / rings;
+                    for (int j = 0; j <= seg; j++)
+                    {
+                        float a = 2f * Mathf.PI * j / seg; var q = f(r, a);
+                        Add(q.p, q.n, new Vector2(0.5f + 0.5f * r * Mathf.Cos(a), 0.5f + 0.5f * r * Mathf.Sin(a)), Vector2.zero, W(bone));
+                    }
+                }
+                for (int j = 0; j < seg; j++) T(mat, center, b + j + 1, b + j);
+                for (int i = 0; i < rings - 1; i++)
+                    for (int j = 0; j < seg; j++)
+                    {
+                        int a0 = b + i * (seg + 1) + j, o0 = a0 + seg + 1;
+                        T(mat, a0, o0 + 1, o0); T(mat, a0, a0 + 1, o0 + 1);
+                    }
             }
 
             public void Torus(Vector3 c, Quaternion rot, float R, float r, int mat, int pal, int bone, int seg = 32, int side = 8)
@@ -247,201 +286,217 @@ namespace KemoNeon.EditorTools
         }
 
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+        /// <summary>Shader-style smoothstep (Mathf.SmoothStep interpolates between its first two arguments instead).</summary>
+        static float Ss(float e0, float e1, float x) { float t = Mathf.Clamp01((x - e0) / (e1 - e0)); return t * t * (3f - 2f * t); }
 
         static void BuildModel(Rig rig, PetMesh m)
         {
+            // chibi proportions: a big round head, a small round body, soft rounded shapes only (no spikes)
+            var hc = V(0, 0.155f, 0); var hr = V(0.105f, 0.092f, 0.095f);
+            // point on the head surface at (x, y) on the front, and its outward normal
+            Vector3 OnHead(float x, float y, float inset = 0f)
+            {
+                float k = 1f - Mathf.Pow(x / hr.x, 2) - Mathf.Pow((y - hc.y) / hr.y, 2);
+                var p = V(x, y, hr.z * Mathf.Sqrt(Mathf.Max(0f, k)));
+                return p - HeadNormal(p) * inset;
+            }
+            Vector3 HeadNormal(Vector3 p) => V((p.x - hc.x) / (hr.x * hr.x), (p.y - hc.y) / (hr.y * hr.y), (p.z - hc.z) / (hr.z * hr.z)).normalized;
+            const float EyeX = 0.042f, EyeY = 0.146f;
+            const float ERx = 0.0195f, ERy = 0.024f;   // eye radii (open)
+            var eyeC = OnHead(EyeX, EyeY);
+
             // --- skeleton (rig space: y up, +z = the way the pet faces)
             rig.Bone("Float", null, V(0, 0, 0));
             rig.Bone("Body", "Float", V(0, 0.04f, 0));
             rig.Bone("Head", "Body", V(0, 0.11f, 0));
-            rig.Bone("Blink", "Head", V(0, 0.165f, 0.08f));
-            foreach (var e in EyeVariants) rig.Bone(e, "Blink", V(0, 0.165f, 0.08f));
+            rig.Bone("Blink", "Head", V(0, EyeY, eyeC.z - 0.005f));
+            foreach (var e in EyeVariants) rig.Bone(e, "Blink", V(0, EyeY, eyeC.z - 0.005f));
             foreach (var mo in MouthVariants) rig.Bone(mo, "Head", V(0, 0.105f, 0.095f));
-            rig.Bone("Halo", "Head", V(0, 0.33f, -0.015f), Quaternion.Euler(-14f, 0, 0));
-            rig.Bone("HaloSpin", "Halo", V(0, 0.33f, -0.015f), Quaternion.Euler(-14f, 0, 0));   // spins about the tilted ring axis
+            rig.Bone("Halo", "Head", V(0, 0.315f, -0.02f), Quaternion.Euler(-14f, 0, 0));
+            rig.Bone("HaloSpin", "Halo", V(0, 0.315f, -0.02f), Quaternion.Euler(-14f, 0, 0));   // spins about the tilted ring axis
             rig.Bone("Marks", "Head", V(0.13f, 0.29f, 0.02f));
             foreach (var mk in Marks) rig.Bone(mk, "Marks", V(0.13f, 0.29f, 0.02f));
             foreach (var s in new[] { 1, -1 })
             {
                 string L = s > 0 ? "L" : "R";   // +x is the pet's left (it faces +z)
-                rig.Bone("Ear" + L, "Head", V(0.058f * s, 0.215f, -0.005f), Quaternion.Euler(-8f, 0, -22f * s));
-                rig.Bone("Ear" + L + "Tip", "Ear" + L, rig.T("Ear" + L).position - rig.root.position + rig.T("Ear" + L).rotation * V(0, 0.13f, 0));
+                rig.Bone("Ear" + L, "Head", V(0.062f * s, 0.218f, -0.008f), Quaternion.Euler(-10f, 0, -24f * s));
+                rig.Bone("Ear" + L + "Tip", "Ear" + L, rig.T("Ear" + L).position - rig.root.position + rig.T("Ear" + L).rotation * V(0, 0.14f, 0));
             }
             rig.Bone("TailRoot", "Body", V(0, 0.0f, -0.05f));
             rig.Bone("Orbit", "Float", V(0, 0.12f, 0));
 
             int head = rig["Head"], body = rig["Body"];
 
-            // --- head: charcoal skull with the rune pattern, grey cheeks and muzzle
-            m.Ellipsoid(V(0, 0.15f, 0), V(0.1f, 0.088f, 0.092f), Quaternion.identity, MatBody, 0, head, 22, 16, 1.5f);
-            // cheek fur: spiky tufts sweeping out and down (charcoal, grey tips underneath)
+            // --- head: white fur, round cheek puffs, a small snout with a dark nose, pink blush
+            m.Ellipsoid(hc, hr, Quaternion.identity, MatBody, PalFur, head, 26, 18);
+            // cheek fluff: three soft rounded tufts per side fanning out and down (the classic chibi fox face outline)
             foreach (var s in new[] { 1f, -1f })
             {
-                m.Ellipsoid(V(0.07f * s, 0.112f, 0.03f), V(0.03f, 0.022f, 0.028f), Quaternion.Euler(0, 0, 20f * s), MatBody, 1, head, 12, 8);
-                foreach (var (dy, len, ang) in new[] { (0.0f, 0.05f, -18f), (-0.016f, 0.044f, -38f), (0.016f, 0.036f, 4f) })
-                    Spike(m, V(0.082f * s, 0.13f + dy, 0.01f), Quaternion.Euler(0, 0, (90f - ang) * -s) * Vector3.up, len, 0.013f, MatBody, 0, head, Vector3.forward);
+                m.Ellipsoid(V(0.08f * s, 0.115f, 0.012f), V(0.04f, 0.03f, 0.038f), Quaternion.Euler(0, 0, 22f * s), MatBody, PalFur, head, 16, 10);
+                foreach (var (ang, len, y) in new[] { (-8f, 0.024f, 0.124f), (-30f, 0.026f, 0.11f), (-52f, 0.02f, 0.098f) })
+                {
+                    var d = V(Mathf.Cos(ang * Mathf.Deg2Rad) * s, Mathf.Sin(ang * Mathf.Deg2Rad), -0.1f).normalized;
+                    m.Ellipsoid(V(0.088f * s, y, 0.008f) + d * len * 0.45f, V(len * 0.7f, 0.012f, 0.015f), Quaternion.FromToRotation(Vector3.right, d * s), MatBody, PalFur, head, 16, 10);
+                }
             }
-            m.Ellipsoid(V(0, 0.118f, 0.066f), V(0.05f, 0.034f, 0.036f), Quaternion.identity, MatBody, 1, head, 16, 10);
-            // brow fur: a small swept fringe between the ears
-            foreach (var (x, ang) in new[] { (0f, 0f), (0.02f, -16f), (-0.02f, 16f) })
-                Spike(m, V(x, 0.225f, 0.035f), Quaternion.Euler(-60f, 0, ang) * Vector3.up, 0.03f, 0.011f, MatBody, 0, head, Vector3.right);
-            m.Ellipsoid(V(0, 0.133f, 0.1f), V(0.011f, 0.008f, 0.007f), Quaternion.identity, MatBody, 3, head, 10, 6);
-            // fangs (always out: cute, but a boss)
-            foreach (var s in new[] { 1f, -1f })
-                m.Tube(new[] { V(0.017f * s, 0.103f, 0.093f), V(0.016f * s, 0.088f, 0.094f) }, new[] { new Vector2(0.0045f, 0.003f), new Vector2(0.0002f, 0.0002f) },
-                       new[] { (head, head, 0f), (head, head, 0f) }, MatBody, 2, Vector3.forward, 8);
-            // forehead crest (third-eye diamond) and glowing horns curving back
-            m.Ellipsoid(V(0, 0.208f, 0.074f), V(0.012f, 0.019f, 0.006f), Quaternion.Euler(-35f, 0, 0), MatNeon, 0, head, 4, 2);
+            // a small swirl of fluff on top between the ears
+            foreach (var (x, y, z, ang) in new[] { (0f, 0.244f, 0.025f, 0f), (0.016f, 0.24f, 0.012f, -30f), (-0.016f, 0.24f, 0.012f, 30f) })
+                m.Ellipsoid(V(x, y, z), V(0.011f, 0.02f, 0.012f), Quaternion.Euler(-25f, 0, ang), MatBody, PalFur, head, 12, 8);
+            m.Ellipsoid(V(0, 0.116f, 0.07f), V(0.034f, 0.024f, 0.029f), Quaternion.identity, MatBody, PalCream, head, 16, 10);
+            m.Ellipsoid(V(0, 0.127f, 0.098f), V(0.0085f, 0.0062f, 0.006f), Quaternion.identity, MatBody, PalDark, head, 12, 8);
             foreach (var s in new[] { 1f, -1f })
             {
-                // demon horns: obsidian (rune fur material) sweeping up and back, two neon bands, glowing tip
-                var hp = new List<Vector3>(); var hr = new List<Vector2>();
-                for (int i = 0; i <= 10; i++)
-                {
-                    float t = i / 10f;
-                    hp.Add(V((0.04f + 0.03f * t - 0.008f * t * t) * s, 0.2f + 0.09f * Mathf.Sin(t * 1.35f), 0.055f - 0.13f * t * t));
-                    float r = Mathf.Lerp(0.017f, 0.0006f, Mathf.Pow(t, 0.9f)); hr.Add(new Vector2(r, r));
-                }
-                m.Tube(hp, hr, hp.Select(_ => (head, head, 0f)).ToArray(), MatBody, 0, Vector3.right, 12);
-                foreach (int bi in new[] { 3, 6 })
-                {
-                    var dir = (hp[bi + 1] - hp[bi - 1]).normalized;
-                    m.Torus(hp[bi], Quaternion.FromToRotation(Vector3.up, dir), hr[bi].x * 1.08f, 0.0022f, MatNeon, 0, head, 20, 6);
-                }
-                var tipIdx = new[] { 8, 9, 10 };
-                m.Tube(tipIdx.Select(i => hp[i]).ToArray(), tipIdx.Select(i => hr[i] * 1.12f + new Vector2(0.0005f, 0.0005f)).ToArray(), tipIdx.Select(_ => (head, head, 0f)).ToArray(), MatNeon, 0, Vector3.right, 10);
-                // eyeliner wings at the outer corners
-                m.Tube(new[] { V(0.068f * s, 0.182f, 0.07f), V(0.088f * s, 0.196f, 0.055f) }, new[] { new Vector2(0.004f, 0.002f), new Vector2(0.0003f, 0.0003f) },
-                       new[] { (head, head, 0f), (head, head, 0f) }, MatNeon, 0, Vector3.forward, 6);
+                var bp = OnHead(0.07f * s, 0.122f); var bn = HeadNormal(bp);
+                m.Ellipsoid(bp - bn * 0.0022f, V(0.015f, 0.0075f, 0.003f), Quaternion.LookRotation(bn, Vector3.up), MatBody, PalBlush, head, 14, 8);
             }
-
-            // --- ears: charcoal outside, lighter inside, neon tips; two bones each for PhysBone wiggle
+            // --- ears: big soft fox ears, white outside, pink inside, neon tips; two bones each for PhysBone wiggle
             foreach (var s in new[] { 1, -1 })
             {
                 string L = s > 0 ? "L" : "R"; int eb = rig["Ear" + L], et = rig["Ear" + L + "Tip"];
                 var t0 = rig.T("Ear" + L); var o = t0.position - rig.root.position; var q = t0.rotation;
                 Vector3 P(float x, float y, float z) => o + q * V(x, y, z);
-                var ep = new[] { P(0, -0.012f, 0), P(0, 0.035f, -0.004f), P(0, 0.075f, -0.008f), P(0, 0.105f, -0.006f), P(0, 0.13f, 0) };
-                var er = new[] { new Vector2(0.046f, 0.024f), new Vector2(0.04f, 0.02f), new Vector2(0.027f, 0.014f), new Vector2(0.013f, 0.008f), new Vector2(0.001f, 0.001f) };
+                // tall ears with rounded tips, like the avatar's
+                var ep = new[] { P(0, -0.015f, 0), P(0, 0.035f, -0.003f), P(0, 0.08f, -0.005f), P(0, 0.115f, -0.004f), P(0, 0.135f, -0.001f) };
+                var er = new[] { new Vector2(0.046f, 0.021f), new Vector2(0.043f, 0.019f), new Vector2(0.033f, 0.015f), new Vector2(0.019f, 0.01f), new Vector2(0.007f, 0.005f) };
                 var ew = new[] { (eb, eb, 0f), (eb, et, 0.27f), (eb, et, 0.58f), (eb, et, 0.8f), (et, et, 0f) };
-                m.Tube(ep, er, ew, MatBody, 0, q * Vector3.forward, 16);
-                var ip = ep.Take(4).Select(p => p + q * V(0, 0, 0.013f)).ToArray();
-                m.Tube(ip, new[] { new Vector2(0.034f, 0.008f), new Vector2(0.029f, 0.008f), new Vector2(0.018f, 0.006f), new Vector2(0.006f, 0.003f) }, ew.Take(4).ToArray(), MatBody, 4, q * Vector3.forward, 12);
-                // inner ear fluff (grey tufts) and a neon tip
-                foreach (var (x, len) in new[] { (0f, 0.06f), (0.012f, 0.045f), (-0.012f, 0.045f) })
-                    Spike(m, P(x, -0.005f, 0.016f), q * Quaternion.Euler(0, 0, x * -900f) * Vector3.up, len, 0.009f, MatBody, 1, eb, q * Vector3.forward);
-                var tp = new[] { P(0, 0.097f, -0.007f), P(0, 0.115f, -0.004f), P(0, 0.133f, 0) };
-                m.Tube(tp, new[] { new Vector2(0.017f, 0.0105f), new Vector2(0.009f, 0.006f), new Vector2(0.001f, 0.001f) }, new[] { (eb, et, 0.85f), (et, et, 0f), (et, et, 0f) }, MatNeon, 0, q * Vector3.forward, 12);
+                m.Tube(ep, er, ew, MatBody, PalFur, q * Vector3.forward, 18);
+                var ip = ep.Take(4).Select(p => p + q * V(0, 0, 0.011f)).ToArray();
+                m.Tube(ip, new[] { new Vector2(0.031f, 0.007f), new Vector2(0.029f, 0.007f), new Vector2(0.02f, 0.006f), new Vector2(0.008f, 0.003f) }, ew.Take(4).ToArray(), MatBody, PalInner, q * Vector3.forward, 14);
+                // white fluff inside the ear (three soft tufts rising from the base)
+                foreach (var (x, y, len, ang) in new[] { (0f, 0.002f, 0.05f, 0f), (0.013f, -0.002f, 0.038f, -18f), (-0.013f, -0.002f, 0.038f, 18f) })
+                    m.Ellipsoid(P(x, y + len * 0.5f, 0.015f), V(0.009f, len * 0.6f, 0.007f), q * Quaternion.Euler(0, 0, ang), MatBody, PalCream, eb, 12, 8);
             }
 
-            // --- eyes: big black-sclera slit eyes, plus the expression variants (only one variant bone is scaled up at a time)
+            // strokes lying on a surface (brows, closed eyes, mouths): points projected onto an ellipsoid front, lifted along its normal
+            void SurfStroke(Vector3 ec, Vector3 er, IList<Vector2> xy, IList<float> thick, int bone, int mat, int pal, float lift)
+            {
+                var pts = new List<Vector3>(); var rad = new List<Vector2>(); var bw = new List<(int, int, float)>();
+                for (int i = 0; i < xy.Count; i++)
+                {
+                    float k = 1f - Mathf.Pow((xy[i].x - ec.x) / er.x, 2) - Mathf.Pow((xy[i].y - ec.y) / er.y, 2);
+                    var sp = V(xy[i].x, xy[i].y, ec.z + er.z * Mathf.Sqrt(Mathf.Max(0f, k)));
+                    var sn = V((sp.x - ec.x) / (er.x * er.x), (sp.y - ec.y) / (er.y * er.y), (sp.z - ec.z) / (er.z * er.z)).normalized;
+                    pts.Add(sp + sn * lift); rad.Add(new Vector2(thick[i], thick[i] * 0.75f)); bw.Add((bone, bone, 0f));
+                }
+                m.Tube(pts, rad, bw, mat, pal, Vector3.forward, 8);
+            }
+            void SurfArc(Vector3 ec, Vector3 er, float cx, float cy, float r, float a0, float a1, float thick, int bone, int pal, float lift)
+            {
+                const int N = 12; var xy = new List<Vector2>(); var th = new List<float>();
+                for (int i = 0; i < N; i++)
+                {
+                    float a = Mathf.Deg2Rad * Mathf.Lerp(a0, a1, i / (N - 1f));
+                    xy.Add(new Vector2(cx + Mathf.Cos(a) * r, cy + Mathf.Sin(a) * r));
+                    th.Add(thick * Mathf.Sin(Mathf.PI * (0.15f + 0.7f * i / (N - 1f))));
+                }
+                SurfStroke(ec, er, xy, th, bone, MatBody, pal, lift);
+            }
+
+            // eyes are painted onto the head: a patch following the head surface (no flat disc standing off it)
+            void SurfEye(float cx, float cy, float rx, float ry, int bone)
+            {
+                m.Polar((r, a) =>
+                {
+                    var p = OnHead(cx - Mathf.Cos(a) * r * rx, cy + Mathf.Sin(a) * r * ry); var n = HeadNormal(p);   // the viewer's right is -x
+                    return (p + n * 0.0009f, n);
+                }, MatEye, bone, 32, 5);
+            }
+            // upper lid: a dark line along the top of the eye with a small flick at the outer corner (on the surface too)
+            void Lid(float ex, float rx, float ry, int bone, float s)
+            {
+                var xy = new List<Vector2> { new Vector2(ex + s * rx * 1.34f, EyeY + ry * 0.5f) };
+                var th = new List<float> { 0.0007f };
+                for (int i = 0; i <= 8; i++)
+                {
+                    float a = Mathf.Deg2Rad * Mathf.Lerp(16f, 160f, i / 8f);
+                    xy.Add(new Vector2(ex + s * Mathf.Cos(a) * rx * 1.06f, EyeY + Mathf.Sin(a) * ry * 1.06f));
+                    th.Add(Mathf.Lerp(0.0032f, 0.0012f, Ss(0.25f, 1f, i / 8f)));
+                }
+                SurfStroke(hc, hr, xy, th, bone, MatBody, PalDark, 0.0016f);
+            }
+
+            // --- eyes: flat cel-shaded anime eyes like the avatar's (green iris, dark top, two highlights), plus the expression variants
             foreach (var s in new[] { 1f, -1f })
             {
-                var c = V(0.043f * s, 0.165f, 0.0855f); var nrm = V(0.36f * s, 0.06f, 1f);
-                m.Disc(c, nrm, Vector3.up, 0.029f, 0.034f, 0.006f, MatEye, rig["EyesNormal"]);
-                // angry: same eyes, a black lid slanting down to the inside and a neon brow
-                m.Disc(c, nrm, Vector3.up, 0.029f, 0.034f, 0.006f, MatEye, rig["EyesAngry"]);
-                m.Ellipsoid(c + V(-0.004f * s, 0.024f, 0.006f), V(0.036f, 0.013f, 0.01f), Quaternion.Euler(0, 20f * s, 24f * s), MatBody, 0, rig["EyesAngry"], 14, 8);
-                m.Tube(new[] { c + V(0.03f * s, 0.035f, 0.002f), c + V(-0.028f * s, 0.022f, 0.012f) }, new[] { new Vector2(0.004f, 0.003f), new Vector2(0.003f, 0.002f) },
-                       new[] { (rig["EyesAngry"], rig["EyesAngry"], 0f), (rig["EyesAngry"], rig["EyesAngry"], 0f) }, MatNeon, 0, Vector3.forward, 6);
-                // sad: lids slanting the other way and a neon tear
-                m.Disc(c, nrm, Vector3.up, 0.029f, 0.032f, 0.006f, MatEye, rig["EyesSad"]);
-                m.Ellipsoid(c + V(0.004f * s, 0.026f, 0.006f), V(0.036f, 0.012f, 0.01f), Quaternion.Euler(0, 20f * s, -22f * s), MatBody, 0, rig["EyesSad"], 14, 8);
-                m.Ellipsoid(c + V(0.026f * s, -0.04f, 0.004f), V(0.006f, 0.011f, 0.005f), Quaternion.identity, MatNeon, 0, rig["EyesSad"], 10, 8);
-                // happy: glowing ^ arcs;  sleep: closed U arcs
-                Arc(m, c + V(0, -0.004f, 0.006f), 0.022f, 20f, 160f, 0.0042f, MatNeon, rig["EyesHappy"], s);
-                Arc(m, c + V(0, 0.012f, 0.006f), 0.02f, 200f, 340f, 0.0035f, MatBody, rig["EyesSleep"], s, 3);
+                float ex = EyeX * s;
+                SurfEye(ex, EyeY, ERx, ERy, rig["EyesNormal"]);
+                Lid(ex, ERx, ERy, rig["EyesNormal"], s);
+                // angry: slightly narrowed, a dark brow slanting down to the inside
+                int ea = rig["EyesAngry"];
+                SurfEye(ex, EyeY, ERx, ERy * 0.84f, ea);
+                Lid(ex, ERx, ERy * 0.84f, ea, s);
+                SurfStroke(hc, hr, new[] { new Vector2(ex + 0.017f * s, EyeY + 0.034f), new Vector2(ex - 0.013f * s, EyeY + 0.024f) }, new[] { 0.0034f, 0.0028f }, ea, MatBody, PalDark, 0.0016f);
+                // sad: brows the other way and a small tear
+                int es = rig["EyesSad"];
+                SurfEye(ex, EyeY, ERx, ERy * 0.94f, es);
+                Lid(ex, ERx, ERy * 0.94f, es, s);
+                SurfStroke(hc, hr, new[] { new Vector2(ex + 0.017f * s, EyeY + 0.025f), new Vector2(ex - 0.011f * s, EyeY + 0.035f) }, new[] { 0.0032f, 0.0028f }, es, MatBody, PalDark, 0.0016f);
+                var tp = OnHead(ex + 0.014f * s, EyeY - 0.028f); var tn = HeadNormal(tp);
+                m.Ellipsoid(tp + tn * 0.0005f, V(0.0038f, 0.0062f, 0.002f), Quaternion.LookRotation(tn, Vector3.up), MatBody, PalCream, es, 10, 8);
+                // happy: dark ^ arcs;  sleep: closed U arcs
+                SurfArc(hc, hr, ex, EyeY - 0.006f, 0.015f, 20f, 160f, 0.0034f, rig["EyesHappy"], PalDark, 0.0016f);
+                SurfArc(hc, hr, ex, EyeY + 0.008f, 0.014f, 200f, 340f, 0.0032f, rig["EyesSleep"], PalDark, 0.0016f);
             }
 
-            // --- mouths on the muzzle: ω, open (dark oval), frown
+            // --- mouths on the snout: ω, open (with a little tongue), small frown
             {
                 int mc = rig["MouthCat"], mo = rig["MouthOpen"], mf = rig["MouthFrown"];
-                foreach (var s in new[] { 1f, -1f }) Arc(m, V(0.0085f * s, 0.106f, 0.1f), 0.009f, 200f, 340f, 0.0022f, MatBody, mc, 1f, 3);
-                m.Ellipsoid(V(0, 0.098f, 0.096f), V(0.014f, 0.011f, 0.006f), Quaternion.Euler(-20f, 0, 0), MatBody, 3, mo, 12, 8);
-                Arc(m, V(0, 0.092f, 0.098f), 0.014f, 30f, 150f, 0.0022f, MatBody, mf, 1f, 3);
+                var sc = V(0, 0.116f, 0.07f); var sr = V(0.034f, 0.024f, 0.029f);
+                foreach (var s in new[] { 1f, -1f }) SurfArc(sc, sr, 0.0085f * s, 0.108f, 0.0085f, 200f, 340f, 0.0021f, mc, PalDark, 0.0015f);
+                m.Ellipsoid(V(0, 0.1f, 0.093f), V(0.013f, 0.011f, 0.006f), Quaternion.Euler(-20f, 0, 0), MatBody, PalDark, mo, 12, 8);
+                m.Ellipsoid(V(0, 0.095f, 0.096f), V(0.008f, 0.005f, 0.004f), Quaternion.Euler(-20f, 0, 0), MatBody, PalPink, mo, 10, 6);
+                SurfArc(sc, sr, 0, 0.094f, 0.011f, 30f, 150f, 0.0021f, mf, PalDark, 0.0015f);
             }
 
-            // --- floating crown: neon ring with spikes
-            {
-                int hb = rig["HaloSpin"]; var hc = V(0, 0.33f, -0.015f); var hq = Quaternion.Euler(-14f, 0, 0);
-                m.Torus(hc, hq, 0.072f, 0.0055f, MatNeon, 0, hb, 40, 8);
-                for (int i = 0; i < 9; i++)
-                {
-                    float a = 2f * Mathf.PI * i / 9; var rp = hc + hq * V(Mathf.Cos(a) * 0.072f, 0, Mathf.Sin(a) * 0.072f);
-                    float h = (i % 3 == 0) ? 0.05f : 0.028f;
-                    m.Tube(new[] { rp, rp + hq * V(0, h, 0) }, new[] { new Vector2(0.008f, 0.008f), new Vector2(0.0004f, 0.0004f) }, new[] { (hb, hb, 0f), (hb, hb, 0f) }, MatNeon, 0, Vector3.forward, 6);
-                }
-            }
-
-            // --- body: small round torso, grey belly, paws, neon collar with a gem
-            m.Ellipsoid(V(0, 0.035f, -0.005f), V(0.062f, 0.066f, 0.058f), Quaternion.identity, MatBody, 0, body, 18, 12, 2f);
-            m.Ellipsoid(V(0, 0.03f, 0.03f), V(0.03f, 0.036f, 0.026f), Quaternion.identity, MatBody, 1, body, 14, 10);
-            // mane: a ruff of fur spikes around the neck, alternating charcoal and lighter charcoal
-            for (int i = 0; i < 16; i++)
-            {
-                float a = 2f * Mathf.PI * i / 16f; var radial = V(Mathf.Sin(a), 0, Mathf.Cos(a));
-                float front = Mathf.Clamp01(radial.z);   // shorter in front so the face stays clear
-                var start = V(0, 0.078f, 0) + radial * 0.05f;
-                var dir = (radial * 1f + Vector3.down * (0.55f + 0.3f * front)).normalized;
-                Spike(m, start, dir, Mathf.Lerp(0.048f, 0.028f, front), 0.016f, MatBody, i % 2 == 0 ? 0 : 4, body, Vector3.up);
-            }
+            // --- body: small round torso, round paws
+            // torso in a little sweater like the avatar's uniform: black-green with neon piping (V-neck and two hem lines)
+            var bc = V(0, 0.035f, -0.005f); var br = V(0.066f, 0.068f, 0.06f);
+            m.Ellipsoid(bc, br, Quaternion.identity, MatBody, PalCloth, body, 20, 14);
+            SurfStroke(bc, br, new[] { new Vector2(-0.04f, 0.052f), new Vector2(-0.02f, 0.03f), new Vector2(0f, 0.01f), new Vector2(0.02f, 0.03f), new Vector2(0.04f, 0.052f) },
+                       new[] { 0.0024f, 0.0024f, 0.0024f, 0.0024f, 0.0024f }, body, MatNeon, 0, 0.0012f);
+            m.Torus(V(0, -0.012f, -0.005f), Quaternion.identity, 0.048f, 0.0026f, MatNeon, 0, body, 36, 6);
+            m.Torus(V(0, -0.003f, -0.005f), Quaternion.identity, 0.0535f, 0.0022f, MatNeon, 0, body, 36, 6);
+            // sweater neckband under the chin with a neon piping line (like the avatar's collar)
+            m.Torus(V(0, 0.07f, -0.002f), Quaternion.Euler(10f, 0, 0), 0.044f, 0.0075f, MatBody, PalCloth, body, 36, 8);
+            m.Torus(V(0, 0.0635f, -0.001f), Quaternion.Euler(10f, 0, 0), 0.0475f, 0.0019f, MatNeon, 0, body, 36, 6);
             foreach (var s in new[] { 1f, -1f })
             {
-                m.Ellipsoid(V(0.032f * s, -0.018f, 0.036f), V(0.02f, 0.017f, 0.023f), Quaternion.identity, MatBody, 1, body, 12, 8);
-                for (int c = -1; c <= 1; c++)   // neon claws
-                    Spike(m, V(0.032f * s + c * 0.009f, -0.022f, 0.056f), V(c * 0.15f, -0.45f, 1f).normalized, 0.012f, 0.0035f, MatNeon, 0, body, Vector3.up);
+                m.Ellipsoid(V(0.032f * s, -0.022f, 0.036f), V(0.021f, 0.018f, 0.024f), Quaternion.identity, MatBody, PalFur, body, 14, 10);
+                m.Ellipsoid(V(0.032f * s, -0.03f, 0.052f), V(0.009f, 0.004f, 0.006f), Quaternion.identity, MatBody, PalPink, body, 10, 6);   // toe bean
+                m.Ellipsoid(V(0.05f * s, -0.026f, -0.012f), V(0.024f, 0.016f, 0.03f), Quaternion.identity, MatBody, PalFur, body, 14, 10);
             }
-            m.Torus(V(0, 0.086f, 0), Quaternion.Euler(12f, 0, 0), 0.05f, 0.0065f, MatNeon, 0, body, 32, 8);
-            m.Ellipsoid(V(0, 0.066f, 0.058f), V(0.012f, 0.019f, 0.008f), Quaternion.identity, MatNeon, 0, body, 4, 2);
-            m.Torus(V(0, 0.066f, 0.058f), Quaternion.Euler(90f, 0, 0), 0.016f, 0.0018f, MatNeon, 0, body, 16, 5);
-
-            // orbiting crystals (the Orbit bone spins in the idle clip)
-            {
-                int ob = rig["Orbit"];
-                for (int i = 0; i < 3; i++)
-                {
-                    float a = 2f * Mathf.PI * i / 3f; var p = V(Mathf.Cos(a) * 0.17f, 0.12f + 0.05f * Mathf.Sin(a * 2f), Mathf.Sin(a) * 0.17f);
-                    m.Ellipsoid(p, V(0.011f, 0.024f, 0.011f), Quaternion.Euler(0, a * Mathf.Rad2Deg, 15f), MatNeon, 0, ob, 4, 2);
-                    m.Torus(p, Quaternion.Euler(70f, a * Mathf.Rad2Deg, 0), 0.02f, 0.0012f, MatNeon, 0, ob, 16, 4);
-                }
-            }
-
-            // --- tails: nine fluffy tails with neon tips; each is a 4-bone chain under TailRoot
+            // --- tails: fluffy rounded fox tails, grey with a white tip and a neon piping ring; each is a 4-bone chain under TailRoot.
+            // They fan out behind the head (centre one straight up, outer ones sideways), so the nine-tail silhouette reads from the front.
             int troot = rig["TailRoot"];
-            // The tails fan out behind the head like a halo (centre one straight up, outer ones sideways), so the nine-tail
-            // silhouette reads from the front. Fluffy scalloped radius, neon flame tip.
             for (int k = 0; k < TailCount; k++)
             {
                 float fan = (k - 4) * 21f * Mathf.Deg2Rad;
                 var dir = V(Mathf.Sin(fan), Mathf.Cos(fan) * 0.95f + 0.1f, -0.42f).normalized;
                 var side = Vector3.Cross(dir, Vector3.forward).normalized;
                 var basePos = V(0, 0.0f, -0.055f);
-                const float Len = 0.34f;
+                const float Len = 0.32f;
                 Vector3 At(float t) => basePos + V(0, 0, -0.05f) * Mathf.Sin(Mathf.PI * t) + dir * Len * t
-                                       + side * 0.035f * Mathf.Sin(Mathf.PI * 1.6f * t) * (k % 2 == 0 ? 1 : -1);
+                                       + side * 0.03f * Mathf.Sin(Mathf.PI * 1.2f * t) * (k % 2 == 0 ? 1 : -1);
                 var ids = new int[4];
                 for (int b = 0; b < 4; b++) ids[b] = rig.Bone($"Tail{k}_{b}", b == 0 ? "TailRoot" : $"Tail{k}_{b - 1}", At(b / 3f));
-                const int N = 22;
+                const int N = 40;
                 var pts = new List<Vector3>(); var rad = new List<Vector2>(); var bw = new List<(int, int, float)>();
                 for (int i = 0; i < N; i++)
                 {
                     float t = i / (N - 1f); pts.Add(At(t));
-                    float r = 0.014f + 0.036f * Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.7f));
-                    r *= 1f + 0.1f * Mathf.Sin(t * Mathf.PI * 7f);                       // fluffy scallops
-                    if (t > 0.9f) r *= (1f - t) / 0.1f; r = Mathf.Max(r, 0.0006f);
-                    rad.Add(new Vector2(r, r * 0.85f));
+                    float r = 0.013f + 0.039f * Ss(0f, 0.5f, t);                                  // thin root, plump from the middle
+                    if (t > 0.72f) r *= Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow((t - 0.72f) / 0.28f, 2)));   // round, fluffy end
+                    r *= 1f + 0.035f * Mathf.Sin(t * Mathf.PI * 9f) * Ss(0.1f, 0.4f, t);                      // soft fluffy bumps
+                    r = Mathf.Max(r, 0.0006f);
+                    rad.Add(new Vector2(r, r));
                     float ft = t * 3f; int b0 = Mathf.Min(2, Mathf.FloorToInt(ft)); bw.Add((ids[b0], ids[b0 + 1], ft - b0));
                 }
-                m.Tube(pts, rad, bw, MatBody, 0, Vector3.forward, 14);
-                // neon tip sheath over the last fifth, then flame licks
-                var tipI = Enumerable.Range(16, 6).ToArray();
-                m.Tube(tipI.Select(i => pts[i]).ToArray(), tipI.Select(i => rad[i] * 1.07f + new Vector2(0.0008f, 0.0008f)).ToArray(), tipI.Select(i => bw[i]).ToArray(), MatNeon, 0, Vector3.forward, 14);
-                var tipDir = (pts[N - 1] - pts[N - 4]).normalized;
-                foreach (var (ang, len) in new[] { (0f, 0.05f), (28f, 0.032f), (-28f, 0.032f), (55f, 0.02f), (-55f, 0.02f) })
-                {
-                    var d = Quaternion.AngleAxis(ang, Vector3.Cross(tipDir, side)) * tipDir;
-                    Spike(m, pts[N - 3], (d + side * 0.25f * Mathf.Sin(ang)).normalized, len, 0.009f, MatNeon, 0, ids[3], Vector3.forward);
-                }
+                // grey with a white fox tip, a neon piping ring where they meet (crisp lines like the avatar's uniform)
+                const int Kb = 26;   // t = 2/3: exactly on bone 2, so the piping ring (one bone) sways with the tail
+                m.Tube(pts.Take(Kb + 1).ToList(), rad.Take(Kb + 1).ToList(), bw.Take(Kb + 1).ToList(), MatBody, PalFur, Vector3.forward, 20, false);
+                m.Tube(pts.Skip(Kb).ToList(), rad.Skip(Kb).ToList(), bw.Skip(Kb).ToList(), MatBody, PalCream, Vector3.forward, 20, true);
+                var tan = (pts[Kb + 1] - pts[Kb - 1]).normalized;
+                m.Torus(pts[Kb], Quaternion.FromToRotation(Vector3.up, tan), rad[Kb].x * 1.01f, 0.0026f, MatNeon, 0, bw[Kb].Item1, 40, 6);
             }
 
             // --- marks above the head (one shown per mood)
@@ -577,20 +632,28 @@ namespace KemoNeon.EditorTools
             var old = menuRoot.Find(MenuName); if (old != null) Object.DestroyImmediate(old.gameObject);
             string Rel(Transform t) => AnimationUtility.CalculateTransformPath(t, avatar.transform);
 
-            // textures (Codex) and materials
-            var pattern = Tex("pet_neon_pattern", true, true, 512, (u, v) =>
+            // textures and materials
+            // eye: base colour (dark navy iris, darker pupil, two white highlights) + a grey glow map for the lower iris,
+            // tinted by the emission colour so the eyes follow the neon colour and gaming mode
+            float EyeD(float u, float v) => new Vector2(u - 0.5f, v - 0.5f).magnitude * 2f;
+            float Pupil(float u, float v) => Ss(0.4f, 0.32f, new Vector2((u - 0.5f) * 1.2f, v - 0.47f).magnitude * 2f);
+            float Hl(float u, float v) => Mathf.Max(Ss(0.3f, 0.25f, new Vector2(u - 0.36f, v - 0.67f).magnitude * 2f),
+                                                     Ss(0.13f, 0.09f, new Vector2(u - 0.64f, v - 0.33f).magnitude * 2f));
+            // flat cel-style eye like the avatar's: dark green top, green iris with a light crescent at the bottom, dark pupil,
+            // dark rim, two crisp highlights (narrow smoothsteps only for anti-aliasing)
+            var eye = Tex("pet2_eye", false, false, 256, (u, v) =>
             {
-                float g = Mathf.Max(Mathf.SmoothStep(0.03f, 0f, Mathf.Abs(Mathf.Repeat(u * 4f, 1f) - 0.5f)) * (Mathf.Repeat(v * 2f, 1f) > 0.5f ? 1 : 0),
-                                    Mathf.SmoothStep(0.03f, 0f, Mathf.Abs(Mathf.Repeat(v * 4f + u, 1f) - 0.5f)));
-                return new Color(g, g, g, 1);
-            });
-            // grayscale eye: the colour comes from the emission colour, so the eyes follow the neon colour and gaming mode
-            var eye = Tex("pet_eye", true, false, 512, (u, v) =>
-            {
+                const float aa = 0.025f;
                 float d = new Vector2(u - 0.5f, v - 0.5f).magnitude * 2f;
-                float iris = Mathf.SmoothStep(0.72f, 0.66f, d) * (1f - Mathf.SmoothStep(0.11f, 0.07f, Mathf.Abs(u - 0.5f) * 2f / Mathf.Max(0.2f, 1f - Mathf.Abs(v - 0.5f) * 2f)));
-                float hl = Mathf.SmoothStep(0.12f, 0.08f, new Vector2(u - 0.33f, v - 0.68f).magnitude * 2f);
-                float g = Mathf.Clamp01(iris * 0.8f + hl); return new Color(g, g, g, 1);
+                var c = new Color(0.17f, 0.52f, 0.27f);
+                c = Color.Lerp(c, new Color(0.5f, 0.86f, 0.44f), Ss(0.3f + aa, 0.3f - aa, v) * Ss(0.8f, 0.8f - aa * 2f, d));   // light crescent
+                c = Color.Lerp(c, new Color(0.05f, 0.15f, 0.08f), Ss(0.6f - aa, 0.6f + aa, v));                             // dark top
+                float pupil = new Vector2((u - 0.5f) / 0.16f, (v - 0.5f) / 0.23f).magnitude;
+                c = Color.Lerp(c, new Color(0.02f, 0.06f, 0.035f), Ss(1f + aa * 4f, 1f - aa * 4f, pupil));
+                c = Color.Lerp(c, new Color(0.03f, 0.08f, 0.05f), Ss(0.86f - aa, 0.86f + aa, d));                            // rim
+                float h1 = new Vector2((u - 0.35f) / 0.12f, (v - 0.68f) / 0.1f).magnitude, h2 = new Vector2(u - 0.64f, v - 0.33f).magnitude / 0.045f;
+                c = Color.Lerp(c, Color.white, Mathf.Max(Ss(1f + aa * 5f, 1f - aa * 5f, h1), Ss(1f + aa * 8f, 1f - aa * 8f, h2)));
+                c.a = 1f; return c;
             });
             var sigilTex = Tex("pet_sigil", true, false, 1024, (u, v) =>
             {
@@ -604,12 +667,13 @@ namespace KemoNeon.EditorTools
             var bodyMat = Mat("KN_Pet_Body", "Hidden/lilToonOutline", m =>
             {
                 m.SetColor("_Color", Color.white); m.SetTexture("_MainTex", palette); m.SetFloat("_Cull", 0f);
-                m.SetFloat("_UseEmission", 1f); m.SetColor("_EmissionColor", neonHdr); m.SetTexture("_EmissionMap", pattern);
-                m.SetFloat("_EmissionMap_UVMode", 1f); m.SetVector("_EmissionMap_ScrollRotate", new Vector4(0f, 0.06f, 0f, 0f));
-                m.SetVector("_EmissionBlink", new Vector4(0.35f, 0f, 1.2f, 0f));   // slow breathing of the rune glow
-                m.SetFloat("_UseRim", 1f); m.SetColor("_RimColor", DefaultNeon * 0.6f); m.SetFloat("_RimBorder", 0.55f); m.SetFloat("_RimBlur", 0.4f);
-                m.SetFloat("_UseOutline", 1f); m.SetColor("_OutlineColor", new Color(0.01f, 0.01f, 0.015f)); m.SetFloat("_OutlineWidth", 0.06f);
-                m.SetFloat("_ShadowStrength", 0.6f); m.SetFloat("_EmissionBlend", 0.55f);   // runes glow, but the fur stays dark
+                // flat cel look like the avatar: no glow or rim on the fur, a crisp two-tone shadow and a dark outline
+                m.SetFloat("_UseEmission", 0f); m.SetTexture("_EmissionMap", null); m.SetVector("_EmissionBlink", Vector4.zero);
+                m.SetFloat("_UseRim", 0f);
+                m.SetFloat("_UseOutline", 1f); m.SetColor("_OutlineColor", new Color(0.09f, 0.09f, 0.11f)); m.SetFloat("_OutlineWidth", 0.05f);
+                m.SetFloat("_UseShadow", 1f); m.SetFloat("_ShadowStrength", 0.55f); m.SetColor("_ShadowColor", new Color(0.66f, 0.68f, 0.78f));
+                m.SetFloat("_ShadowBorder", 0.5f); m.SetFloat("_ShadowBlur", 0.06f);
+                m.SetColor("_Shadow2ndColor", new Color(0.6f, 0.62f, 0.75f, 0f));
             });
             var neonMat = Mat("KN_Pet_Neon", "lilToon", m =>
             {
@@ -620,10 +684,9 @@ namespace KemoNeon.EditorTools
             });
             var eyeMat = Mat("KN_Pet_Eye", "lilToon", m =>
             {
-                m.SetColor("_Color", new Color(0.15f, 0.15f, 0.15f)); m.SetTexture("_MainTex", eye); m.SetFloat("_Cull", 2f);
-                m.SetFloat("_UseEmission", 1f); m.SetColor("_EmissionColor", neonHdr); m.SetTexture("_EmissionMap", eye);
-                m.SetFloat("_EmissionMap_UVMode", 0f); m.SetVector("_EmissionBlink", Vector4.zero);
-                m.SetFloat("_UseRim", 1f); m.SetColor("_RimColor", DefaultNeon * 0.6f); m.SetFloat("_ShadowStrength", 0f);
+                m.SetColor("_Color", Color.white); m.SetTexture("_MainTex", eye); m.SetFloat("_Cull", 2f);
+                m.SetFloat("_UseEmission", 0f); m.SetTexture("_EmissionMap", null); m.SetVector("_EmissionBlink", Vector4.zero);
+                m.SetFloat("_UseRim", 0f); m.SetFloat("_ShadowStrength", 0f);
             });
             var sigilMat = Mat("KN_Pet_Sigil", "Legacy Shaders/Particles/Additive", m => { m.mainTexture = sigilTex; m.SetColor("_TintColor", DefaultNeon * 0.45f); });
             var emberMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/01_Avatars/KemoNeon/Mage/Materials/KN_Mage_Spark_1.mat");
@@ -976,6 +1039,12 @@ namespace KemoNeon.EditorTools
                         t.AddCondition(AnimatorConditionMode.Less, 1, KemoNeonMageSetup.SpellParam);
                         t.AddCondition(AnimatorConditionMode.Equals, index, "KN_Expression");
                     }
+                {
+                    var t = Any(Mood.Neutral);   // 通常 (index 0)
+                    t.AddCondition(AnimatorConditionMode.IfNot, 0, PatParam);
+                    t.AddCondition(AnimatorConditionMode.Less, 1, KemoNeonMageSetup.SpellParam);
+                    t.AddCondition(AnimatorConditionMode.Equals, 0, "KN_Expression");
+                }
                 // pat ends while the expression stays the same: leave Joy for the current mood
                 var back = states[Mood.Joy].AddTransition(states[Mood.Neutral]); back.hasExitTime = false; back.duration = 0.1f;
                 back.AddCondition(AnimatorConditionMode.IfNot, 0, PatParam); back.AddCondition(AnimatorConditionMode.Less, 1, KemoNeonMageSetup.SpellParam);
@@ -1007,7 +1076,7 @@ namespace KemoNeon.EditorTools
             }
 
             AssetDatabase.SaveAssets();
-            return $"pet: verts={pm.v.Count} tris={pm.tris.Sum(t => t.Count) / 3} bones={rig.bones.Count} textures={(File.Exists(TexSrcDir + "pet_eye.png") ? "codex" : "fallback")}";
+            return $"pet: verts={pm.v.Count} tris={pm.tris.Sum(t => t.Count) / 3} bones={rig.bones.Count} ";
         }
 
         static System.Type spatialType;
@@ -1073,7 +1142,12 @@ namespace KemoNeon.EditorTools
             var amb = RenderSettings.ambientLight; var ambMode = RenderSettings.ambientMode;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.5f);
             var rt = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32); rt.antiAliasing = 4; cam.targetTexture = rt;
-            cam.Render();
+            // only the temporary light: a second (scene) light is drawn by lilToon's ForwardAdd pass with Max blending,
+            // which paints the lit fur over the neon tips
+            var sceneLights = Object.FindObjectsOfType<Light>().Where(x => x != l && x.enabled).ToList();
+            foreach (var x in sceneLights) x.enabled = false;
+            try { cam.Render(); }
+            finally { foreach (var x in sceneLights) x.enabled = true; }
             var prev = RenderTexture.active; RenderTexture.active = rt;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false); tex.ReadPixels(new Rect(0, 0, size, size), 0, 0); tex.Apply();
             RenderTexture.active = prev;

@@ -1,13 +1,14 @@
-// Status sign above the head: a dark plate with a neon frame, a status label and the elapsed time (H:MM).
+// Status sign above the head: a dark plate with a neon frame, a status label and the elapsed time (H:MM:SS).
 // The quad turns around Y towards the viewer (both eyes use their midpoint, so the text does not shear in VR)
-// and reads correctly in VRChat mirrors. Text atlas: R = crisp text, G = blurred glow; rows 0..6 labels, row 7 digits.
+// and reads correctly in VRChat mirrors. Text atlas: R = crisp text, G = blurred glow; rows 0..14 labels, row 15 digits
+// (built by Editor/Tools~/make_sign_atlas.py).
 Shader "KemoNeon/StatusSign"
 {
     Properties
     {
         _MainTex ("Atlas (R text, G glow)", 2D) = "black" {}
         _NeonColor ("Neon Color", Color) = (0.3, 1, 0.3, 1)
-        _Status ("Status (1..7)", Float) = 1
+        _Status ("Status (1..15)", Float) = 1
         _Minutes ("Elapsed minutes", Float) = 0
         _ShowTime ("Show elapsed time", Float) = 1
         _Size ("Plate size (m)", Vector) = (0.46, 0.2, 0, 0)
@@ -32,7 +33,8 @@ Shader "KemoNeon/StatusSign"
             float4 _Size;
             float _VRChatMirrorMode;   // VRChat global: 0 normal, 1 VR mirror, 2 desktop mirror
 
-            static const float Rows = 8.0;
+            static const float Rows = 16.0;
+            static const float DigitRow = 15.0;
             static const float Cells = 11.0;
             static const float CellW = 93.0 / 1024.0;     // digit cell width in atlas u
             static const float RowAspect = 4.0;           // label row: 1024 x 256
@@ -86,7 +88,7 @@ Shader "KemoNeon/StatusSign"
             float2 Digit(float2 a, float k, float2 dx, float2 dy)
             {
                 if (any(a < 0) || any(a > 1)) return 0;
-                return tex2Dgrad(_MainTex, float2((k + a.x) * CellW, 1 - (7 + 1 - a.y) / Rows), dx, dy).rg;
+                return tex2Dgrad(_MainTex, float2((k + a.x) * CellW, 1 - (DigitRow + 1 - a.y) / Rows), dx, dy).rg;
             }
 
             float Seg(float2 p, float2 a, float2 b, float w)
@@ -118,17 +120,17 @@ Shader "KemoNeon/StatusSign"
                 // label
                 bool showTime = _ShowTime > 0.5;
                 float4 labelRect = showTime ? float4(-hs.x + 0.03, -0.012, hs.x - 0.03, hs.y - 0.016) : float4(-hs.x + 0.03, -hs.y + 0.03, hs.x - 0.03, hs.y - 0.03);
-                float row = clamp(round(_Status) - 1, 0, 6);
+                float row = clamp(round(_Status) - 1, 0, DigitRow - 1);
                 float2 t = Label(p, labelRect, row);
 
-                // elapsed time "H:MM" with a small clock icon
+                // elapsed time "H:MM:SS" with a small clock icon (seconds, so it visibly runs from the start)
                 if (showTime)
                 {
-                    float total = floor(max(_Minutes, 0));
-                    float h = floor(total / 60);
-                    float m = total - h * 60;
-                    float hh = min(h, 99);
-                    float n = hh >= 10 ? 5 : 4;
+                    float total = floor(max(_Minutes, 0) * 60 + 0.001);   // seconds
+                    float hh = min(floor(total / 3600), 99);
+                    float m = floor(fmod(total, 3600) / 60);
+                    float sec = fmod(total, 60);
+                    float n = hh >= 10 ? 8 : 7;
                     float ch = 0.058;                            // digit height (m)
                     float cw = ch * DigitAspect;
                     float cy = -hs.y + 0.024 + ch * 0.5;
@@ -137,21 +139,17 @@ Shader "KemoNeon/StatusSign"
                     float2 a = float2((p.x - x0) / cw, (p.y - (cy - ch * 0.5)) / ch);
                     float idx = floor(a.x);
                     float2 local = float2(a.x - idx, a.y);
+                    float j = idx - (n - 7);                     // 0 = hour units ... 6 = second units; -1 = hour tens
                     float k = -1;
-                    if (n == 5)
+                    if (idx >= 0 && idx < n)
                     {
-                        if (idx == 0) k = floor(hh / 10);
-                        else if (idx == 1) k = fmod(hh, 10);
-                        else if (idx == 2) k = 10;
-                        else if (idx == 3) k = floor(m / 10);
-                        else if (idx == 4) k = fmod(m, 10);
-                    }
-                    else
-                    {
-                        if (idx == 0) k = hh;
-                        else if (idx == 1) k = 10;
-                        else if (idx == 2) k = floor(m / 10);
-                        else if (idx == 3) k = fmod(m, 10);
+                        if (j == -1) k = floor(hh / 10);
+                        else if (j == 0) k = fmod(hh, 10);
+                        else if (j == 1 || j == 4) k = 10;
+                        else if (j == 2) k = floor(m / 10);
+                        else if (j == 3) k = fmod(m, 10);
+                        else if (j == 5) k = floor(sec / 10);
+                        else if (j == 6) k = fmod(sec, 10);
                     }
                     float2 scl = float2(CellW / cw, 1 / (Rows * ch));
                     if (k >= 0) t = max(t, Digit(local, k, ddx(p) * scl, ddy(p) * scl) * 0.95);

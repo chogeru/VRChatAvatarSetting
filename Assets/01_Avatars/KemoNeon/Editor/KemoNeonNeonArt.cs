@@ -42,7 +42,7 @@ namespace KemoNeon.EditorTools
             (Root + "/PenRoot/Pen", typeof(ParticleSystem), "InitialModule.startColor.maxColor", 1f),
             (Root + "/Mirror/MirrorPen/Pen", typeof(ParticleSystem), "InitialModule.startColor.maxColor", 1f),
             ("Face", typeof(SkinnedMeshRenderer), "material._EmissionColor", EyeGain),   // iris glow (only the iris material has emission on)
-        }.Concat(KemoNeonWeapons.ColorTargets).Concat(KemoNeonStatusSign.ColorTargets).Concat(KemoNeonPet.ColorTargets).ToArray();
+        }.Concat(KemoNeonWeapons.ColorTargets).Concat(KemoNeonStatusSign.ColorTargets).Concat(KemoNeonPet.ColorTargets).Concat(KemoNeonFootprints.ColorTargets).ToArray();
 
         public static void AddColorCurves(AnimationClip clip, AnimationCurve r, AnimationCurve g, AnimationCurve b, float len)
         {

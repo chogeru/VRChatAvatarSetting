@@ -72,6 +72,20 @@ namespace KemoNeon.EditorTools
         static GameObject persist;
 
         // ------------------------------------------------------------------ helpers
+        /// <summary>Merges a controller with a VRCFury Full Controller (public API, called by reflection: com.vrcfury.api is not
+        /// auto-referenced) with all its parameters global. False when VRCFury is not installed.</summary>
+        static bool MergeWithVrcFury(GameObject obj, AnimatorController controller, VRCAvatarDescriptor.AnimLayerType type)
+        {
+            var api = Type.GetType("com.vrcfury.api.FuryComponents, com.vrcfury.api");
+            var create = api?.GetMethod("CreateFullController", new[] { typeof(GameObject) });
+            if (create == null) { Debug.LogWarning("[KemoNeon] VRCFury API not found, merging " + controller.name + " with MA"); return false; }
+            var fc = create.Invoke(null, new object[] { obj });
+            fc.GetType().GetMethod("AddController").Invoke(fc, new object[] { controller, type });
+            var addGlobal = fc.GetType().GetMethod("AddGlobalParam");
+            foreach (var p in controller.parameters) addGlobal.Invoke(fc, new object[] { p.name });
+            return true;
+        }
+
         static void EnsureDir(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
@@ -1536,7 +1550,13 @@ namespace KemoNeon.EditorTools
                 m.mergeAnimatorMode = replace ? MergeAnimatorMode.Replace : MergeAnimatorMode.Append;
             }
             Merge(loco, VRCAvatarDescriptor.AnimLayerType.Base, true, false);
-            Merge(act, VRCAvatarDescriptor.AnimLayerType.Action, false, false);
+            // Action goes through a VRCFury Full Controller, not MA: VRCFury's ActionConflictResolver turns every
+            // PlayableLayerControl on Action into LayerControls for all layers of the same owner, and every MA-merged layer has
+            // the same owner (the avatar descriptor). Merged with MA, EmoteBox's emote start raised KN Mage Cast to weight 1
+            // too, and its empty Idle state overrode the emote with the muscle-zero pose (the body sank into the floor).
+            // As its own owner, each controller only drives its own layers.
+            if (!MergeWithVrcFury(root, act, VRCAvatarDescriptor.AnimLayerType.Action))
+                Merge(act, VRCAvatarDescriptor.AnimLayerType.Action, false, false);
             Merge(fx, VRCAvatarDescriptor.AnimLayerType.FX, false, true);
             var prm = root.AddComponent<ModularAvatarParameters>();
             prm.parameters = new List<ParameterConfig>
